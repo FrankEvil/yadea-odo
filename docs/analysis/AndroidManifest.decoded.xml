@@ -1,0 +1,918 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="34" android:compileSdkVersionCodename="14" package="com.yadea.smartmoto" platformBuildVersionCode="34" platformBuildVersionName="14">
+    <permission android:name="com.yadea.smartmoto.permission.MIPUSH_RECEIVE" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.yadea.smartmoto.permission.MIPUSH_RECEIVE"/>
+    <uses-permission android:name="com.yadea.smartmoto.permission.C2D_MESSAGE"/>
+    <permission android:name="com.yadea.smartmoto.permission.C2D_MESSAGE" android:protectionLevel="signature"/>
+    <queries>
+        <package android:name="com.yadea.smartmoto.provider.AppUpdateProvider"/>
+        <package android:name="com.huawei.health"/>
+        <intent>
+            <action android:name="com.getui.sdk.action"/>
+        </intent>
+        <package android:name="com.heytap.opluscarlink"/>
+        <package android:name="com.heytap.accessory"/>
+        <package android:name="com.finshell.wallet"/>
+        <package android:name="com.coloros.wallet"/>
+        <intent>
+            <action android:name="androidx.camera.extensions.action.VENDOR_ACTION"/>
+        </intent>
+        <package android:name="com.coloros.ocs.opencapabilityservice"/>
+        <package android:name="com.oplus.ocs"/>
+        <intent>
+            <action android:name="*"/>
+            <data android:scheme="tbopen"/>
+        </intent>
+        <package android:name="com.eg.android.AlipayGphone"/>
+        <package android:name="com.eg.android.AlipayGphoneRC"/>
+        <package android:name="hk.alipay.wallet"/>
+        <package android:name="hk.alipay.walletRC"/>
+        <intent>
+            <action android:name="com.huawei.hms.core.aidlservice"/>
+        </intent>
+        <intent>
+            <action android:name="com.huawei.hms.core"/>
+        </intent>
+        <intent>
+            <action android:name="com.getui.vendor.action.push"/>
+        </intent>
+        <intent>
+            <action android:name="com.sonymobile.action.service.DEVICE_SDK_INFO"/>
+        </intent>
+        <package android:name="com.huawei.hff"/>
+        <package android:name="com.huawei.hms"/>
+        <package android:name="com.huawei.hwid"/>
+        <package android:name="com.huawei.hwid.tv"/>
+        <package android:name="com.huawei.works"/>
+    </queries>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+    </queries>
+    <queries>
+        <package android:name="com.tencent.mm"/>
+    </queries>
+    <queries>
+        <package android:name="com.tencent.mobileqq"/>
+        <package android:name="com.tencent.tim"/>
+        <package android:name="com.tencent.minihd.qq"/>
+        <package android:name="com.tencent.qqlite"/>
+    </queries>
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.INTERNET" android:required="true"/>
+    <uses-permission android:name="android.permission.GET_TASKS"/>
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:maxSdkVersion="32" android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" android:required="true"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.WRITE_INTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.RECORD_VIDEO"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" android:required="true"/>
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.READ_CALL_LOG"/>
+    <uses-permission android:name="android.permission.FLAG_GRANT_READ_URI_PERMISSION"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.CHANGE_CONFIGURATION"/>
+    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+    <uses-permission android:name="com.google.android.wearable.permission.RECEIVE_COMPLICATION_DATA"/>
+    <uses-permission android:maxSdkVersion="30" android:name="android.permission.BLUETOOTH"/>
+    <uses-permission android:maxSdkVersion="30" android:name="android.permission.BLUETOOTH_ADMIN"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="com.android.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
+    <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT"/>
+    <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.android.launcher2.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.android.launcher2.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.android.launcher3.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.android.launcher3.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="org.adw.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="org.adw.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.htc.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.htc.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.qihoo360.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.qihoo360.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.lge.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.lge.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="net.qihoo.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="net.qihoo.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="org.adwfreak.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="org.adwfreak.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="org.adw.launcher_donut.permission.READ_SETTINGS"/>
+    <uses-permission android:name="org.adw.launcher_donut.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.huawei.launcher3.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.huawei.launcher3.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.fede.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.fede.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.sec.android.app.twlauncher.settings.READ_SETTINGS"/>
+    <uses-permission android:name="com.sec.android.app.twlauncher.settings.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.anddoes.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.anddoes.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.tencent.qqlauncher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.tencent.qqlauncher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.huawei.launcher2.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.huawei.launcher2.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.android.mylauncher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.android.mylauncher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.ebproductions.android.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.ebproductions.android.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.oppo.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.oppo.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="com.huawei.android.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.huawei.android.launcher.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="telecom.mdesk.permission.READ_SETTINGS"/>
+    <uses-permission android:name="telecom.mdesk.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="dianxin.permission.ACCESS_LAUNCHER_DATA"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS"/>
+    <uses-permission android:name="android.permission.MOUNT_FORMAT_FILESYSTEMS"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS"/>
+    <queries package="com.yadea.smartmoto">
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE"/>
+        </intent>
+        <intent>
+            <action android:name="android.media.action.ACTION_VIDEO_CAPTURE"/>
+        </intent>
+    </queries>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.REORDER_TASKS"/>
+    <permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <supports-screens android:anyDensity="true" android:largeScreens="true" android:normalScreens="true" android:resizeable="true" android:smallScreens="true"/>
+    <uses-feature android:glEsVersion="0x00020000" android:required="true"/>
+    <uses-permission android:name="com.vivo.car.networking.CP_PERMISSION"/>
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.ACCESS_GPS"/>
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+    <permission android:name="com.yadea.smartmoto.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.yadea.smartmoto.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
+    <permission android:name="com.yadea.smartmoto.permission.TDOS_DIAGNOSE_BROADCAST" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.yadea.smartmoto.permission.TDOS_DIAGNOSE_BROADCAST"/>
+    <uses-permission android:name="com.coloros.mcs.permission.RECIEVE_MCS_MESSAGE"/>
+    <uses-permission android:name="com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE"/>
+    <permission android:name="com.yadea.smartmoto.permission.PROCESS_PUSH_MSG" android:protectionLevel="signature"/>
+    <permission android:name="com.yadea.smartmoto.permission.PUSH_PROVIDER" android:protectionLevel="signature"/>
+    <permission android:name="com.yadea.smartmoto.permission.PUSH_WRITE_PROVIDER" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.yadea.smartmoto.permission.PROCESS_PUSH_MSG"/>
+    <uses-permission android:name="com.yadea.smartmoto.permission.PUSH_PROVIDER"/>
+    <uses-permission android:name="getui.permission.GetuiService.com.yadea.smartmoto"/>
+    <uses-permission android:name="com.vivo.notification.permission.BADGE_ICON"/>
+    <permission android:name="getui.permission.GetuiService.com.yadea.smartmoto" android:protectionLevel="signature"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="com.meizu.flyme.push.permission.RECEIVE"/>
+    <uses-permission android:name="com.meizu.c2dm.permission.RECEIVE"/>
+    <uses-permission android:name="com.yadea.smartmoto.push.permission.MESSAGE"/>
+    <permission android:name="com.yadea.smartmoto.push.permission.MESSAGE" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.hihonor.push.permission.READ_PUSH_NOTIFICATION_INFO"/>
+    <uses-permission android:name="com.meizu.flyme.permission.PUSH"/>
+    <application android:allowBackup="true" android:allowNativeHeapPointerTagging="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:configChanges="locale|uiMode" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:icon="@mipmap/yadea_icon" android:label="@string/app_name" android:largeHeap="true" android:maxAspectRatio="2.4" android:name="com.stub.StubApp" android:networkSecurityConfig="@xml/network_security_config" android:requestLegacyExternalStorage="true" android:resizeableActivity="true" android:roundIcon="@mipmap/yadea_icon" android:supportsRtl="true" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
+        <meta-data android:name="ScopedStorage" android:value="true"/>
+        <activity android:exported="true" android:launchMode="singleTask" android:name="com.yadea.smartmoto.wxapi.WXEntryActivity" android:protectionLevel="signature" android:screenOrientation="portrait" android:theme="@style/Transparent"/>
+        <activity android:exported="true" android:launchMode="singleTask" android:name="com.yadea.smartmoto.wxapi.WXPayEntryActivity" android:protectionLevel="signature" android:screenOrientation="portrait" android:theme="@style/Transparent"/>
+        <meta-data android:name="android.max_aspect" android:value="2.4"/>
+        <meta-data android:name="android.notch_support" android:value="true"/>
+        <meta-data android:name="notch.config" android:value="portrait|landscape"/>
+        <meta-data android:name="unityplayer.SkipPermissionsDialog" android:value="true"/>
+        <uses-library android:name="org.apache.http.legacy" android:required="false"/>
+        <meta-data android:name="com.qqmusic.auth.private.key" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="com.qqmusic.auth.qq.public.key" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="com.qqmusic.auth.qq.id" android:value="177"/>
+        <meta-data android:name="ANALYSYS_CHANNEL" android:value="Yadea"/>
+        <provider android:authorities="com.yadea.smartmoto.updateProvider" android:exported="false" android:grantUriPermissions="true" android:name="com.yadea.smartmoto.provider.AppUpdateProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/app_update_provider_paths"/>
+        </provider>
+        <service android:exported="true" android:name="com.blankj.utilcode.util.MessengerUtils$ServerService">
+            <intent-filter>
+                <action android:name="com.yadea.smartmoto.messenger"/>
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.coloros.ocs.car.AUTH_CODE" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="oplus.app.carlink.sdk.companyid" android:value="200016"/>
+        <meta-data android:name="carapp.feature_support" android:value="1"/>
+        <receiver android:exported="true" android:label="雅迪智行" android:name="com.yadea.smartmoto.main.appwidget.VehicleAppWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vehicle_new"/>
+        </receiver>
+        <receiver android:exported="true" android:label="雅迪智行" android:name="com.yadea.smartmoto.main.appwidget.VehicleInfoWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vehicle_info"/>
+        </receiver>
+        <receiver android:exported="true" android:label="雅迪智行" android:name="com.yadea.smartmoto.main.appwidget.VehicleActionWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vehicle_action"/>
+        </receiver>
+        <receiver android:exported="false" android:name="com.yadea.smartmoto.main.appwidget.VehicleWidgetAppSyncReceiver">
+            <intent-filter>
+                <action android:name="com.yadea.smartmoto.widget.APP_STATE_CHANGED"/>
+                <action android:name="com.yadea.smartmoto.widget.APP_LOCATION_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.threeCuarantees.ThreeCuaranteesScanActivity" android:theme="@style/AppTheme.Transparent"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.scantheme.ScanThemeScanActivity" android:theme="@style/AppTheme.Transparent"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.view.TransparentActivity" android:theme="@style/AppTheme.Transparent"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.view.TestRoomCacheActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.view.AdvertisingActivity" android:screenOrientation="portrait" android:theme="@style/AppTheme.Start"/>
+        <activity android:launchMode="singleTask" android:name="com.yadea.smartmoto.main.debug.EnvironmentChangeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="true" android:name="com.yadea.smartmoto.main.view.SchemeActivity" android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="opensmartmotovfly"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="true" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.view.SplashActivity" android:screenOrientation="portrait" android:theme="@style/AppTheme.Start">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="oppo_voice.com" android:scheme="yadea"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="com.vivo.car.smartmoto" android:path="/vehicle/info" android:scheme="yadea"/>
+            </intent-filter>
+        </activity>
+        <activity-alias android:enabled="true" android:exported="true" android:icon="@mipmap/yadea_icon" android:label="@string/app_name" android:name="com.yadea.smartmoto.main.view.normal_icon" android:targetActivity="com.yadea.smartmoto.main.view.SplashActivity" android:theme="@style/AppTheme.Start">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/yadea_new_year_icon" android:label="@string/app_name" android:name="com.yadea.smartmoto.main.view.new_year_icon" android:targetActivity="com.yadea.smartmoto.main.view.SplashActivity" android:theme="@style/AppTheme.Start">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/yadea_icon_beta" android:label="@string/app_name" android:name="com.yadea.smartmoto.main.view.yadea_icon_beta" android:targetActivity="com.yadea.smartmoto.main.view.SplashActivity" android:theme="@style/AppTheme.Start">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity android:exported="true" android:name="com.yadea.smartmoto.main.view.GetuiPushActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="com.yadea.push" android:path="/launch" android:scheme="yadeacn"/>
+            </intent-filter>
+        </activity>
+        <activity android:configChanges="keyboard|keyboardHidden|navigation|uiMode" android:excludeFromRecents="false" android:exported="true" android:launchMode="singleTask" android:name="com.yadea.smartmoto.main.view.MainActivity" android:screenOrientation="portrait" android:theme="@style/AppTheme.Start">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <action android:name="oppo.intent.action.opluscarlink.BIND_BT_KEY"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="com.yadea.smartmoto" android:path="/main" android:scheme="yadea"/>
+                <data android:host="com.yadea.smartmoto" android:path="/option" android:scheme="yaedeacn"/>
+                <data android:host="com.yadea.smartmoto" android:path="/control" android:scheme="yaedeacn"/>
+                <data android:host="com.yadea.smartmoto" android:path="/msg" android:scheme="yaedeacn"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="mi_voice.com" android:scheme="yadea"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.view.AddCarActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustPan|stateHidden"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.view.CarOwnerCodeInputActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.view.NFCManagerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.CollectionAddressListActivity" android:screenOrientation="portrait"/>
+        <provider android:authorities="com.yadea.smartmoto.AnsContentProvider" android:enabled="true" android:exported="false" android:name="com.analysys.database.AnsContentProvider"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|orientation|screenLayout|screenSize|uiMode" android:excludeFromRecents="false" android:exported="true" android:hardwareAccelerated="true" android:name="com.yadea.smartmoto.main.flutter.FlutterActivity" android:screenOrientation="portrait" android:theme="@style/AppTheme" android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="io.flutter.app.android.SplashScreenUntilFirstFrame" android:value="true"/>
+            <meta-data android:name="io.flutter.embedding.android.SplashScreenDrawable" android:resource="@color/color_theme_bg"/>
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <meta-data android:name="flutterEmbedding" android:value="2"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.flutter.OneStepActivity" android:theme="@style/styleTransparent"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.view.DriveDirectionsVideoActivity" android:screenOrientation="portrait" android:theme="@style/AppTheme.Start"/>
+        <activity android:exported="true" android:launchMode="singleTask" android:name="com.tencent.tauth.AuthActivity" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="tencent1111773139"/>
+            </intent-filter>
+        </activity>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.tencent.connect.common.AssistActivity" android:screenOrientation="behind" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.view.QRCodeScanSimpleActivity"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.main.scan.UnifiedScanActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.biometric.BiometricLoginActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.biometric.BiometricGuideActivity" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.biometric.BiometricPromptHostActivity" android:theme="@style/AppTheme.Transparent"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.details.MallProductDetailsActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.category.CategoryDetailActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.search.MallSearchActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme" android:windowSoftInputMode="adjustResize"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.profile.MallProfileActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.address.AddressManagementActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.address.AddressEditActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme" android:windowSoftInputMode="adjustResize"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.order.settlement.MallOrderSettlementActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.order.list.MallOrderListActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.order.details.MallOrderDetailsActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.virtual.VirtualProductExchangeActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.virtual.VirtualExchangeResultActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.mall.business.profile.aftersales.AfterSalesApplyActivity" android:screenOrientation="portrait" android:theme="@style/MallActivityTheme"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.car.VehicleGarageActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.watch.WatchDetailActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.watch.WatchListActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.car.UserCarManageNewActivity" android:screenOrientation="portrait"/>
+        <activity android:launchMode="singleTop" android:name="com.yadea.smartmoto.user.view.personal.CityLiveActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.personal.CityLiveChildActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.car.UserCarManageActivity1" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboard|keyboardHidden|navigation|uiMode" android:launchMode="singleTop" android:name="com.yadea.smartmoto.user.view.ota.OTAUpgradeActivity" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboard|keyboardHidden|navigation|uiMode" android:name="com.yadea.smartmoto.user.view.ota.X1BleOTAActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.ota.BleOTARecordActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.car.BindingSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.car.PhoneVerifyActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.car.UserCarManageListActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.operate.UserVipSignRuleActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.ChooseVerifyActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.car.EmailVerifyActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.MedalActivity" android:screenOrientation="portrait"/>
+        <activity android:name="com.yadea.smartmoto.user.view.DisplayMedalActivity" android:screenOrientation="portrait" android:theme="@style/AppThemeNoAnimation"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.UpkeepServicesActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.UpkeepSearchActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.personal.CityLiveAreaActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.user.view.ota.parts.OTAPartsUpgradeActivity" android:screenOrientation="portrait"/>
+        <service android:exported="false" android:foregroundServiceType="dataSync" android:name="com.yadea.smartmoto.user.view.ota.wifi.server.FileServerService"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.community.widget.imagebrowser.YadeaImageBrowserActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.community.view.ReleaseActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.community.view.CommunityLocationActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yalantis.ucrop.SelectedVideoCoverActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.community.view.VoteActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <activity android:configChanges="uiMode" android:exported="false" android:name="com.yadea.smartmoto.webview.view.WebActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.webview.view.TestWebViewActivity" android:screenOrientation="portrait"/>
+        <service android:exported="true" android:label="dexopt" android:name="com.tencent.smtt.export.external.DexClassLoaderProviderService" android:process=":dexopt"/>
+        <receiver android:exported="false" android:name="com.yadea.amap.service.ScreenBroadcastReceiver"/>
+        <receiver android:exported="false" android:name="com.yadea.amap.service.YdScreenBroadcastReceiver"/>
+        <receiver android:exported="false" android:name="com.yadea.amap.service.GoScreenBroadcastReceiver"/>
+        <activity android:excludeFromRecents="false" android:exported="false" android:launchMode="singleInstance" android:name="com.yadea.amap.view.LockActivity" android:noHistory="true" android:screenOrientation="portrait" android:showOnLockScreen="true" android:taskAffinity="com.yadea.lockscreen" android:theme="@style/LockScreenTheme"/>
+        <activity android:exported="true" android:launchMode="singleInstance" android:name="com.yadea.amap.view.GoLockActivity" android:noHistory="true" android:screenOrientation="portrait" android:showOnLockScreen="true" android:taskAffinity="com.yadea.lockscreen" android:theme="@style/LockScreenTheme">
+            <intent-filter>
+                <action android:name="com.android.lockscreen"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="true" android:launchMode="singleTask" android:name="com.yadea.amap.view.CyclingGoActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustPan|stateHidden"/>
+        <activity android:configChanges="uiMode" android:exported="true" android:hardwareAccelerated="true" android:launchMode="singleTask" android:name="com.yadea.amap.view.RoutePlanningNavigationBaiduActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.SetHomeCompanyAddressActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustPan|stateHidden"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.DashboardSearchAddressActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.BaiDuNavigationSettingsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.VehicleLastLocationActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustPan|stateHidden"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.ElectricBicycleLocationActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustPan|stateHidden"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.ElectricBicycleLocationVirtualActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustPan|stateHidden"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.HistoryCyclingTrackActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.amap.track.HistoryTrackActivity" android:screenOrientation="portrait"/>
+        <service android:enabled="true" android:exported="true" android:foregroundServiceType="location" android:name="com.yadea.amap.service.YadeaAmapService" android:priority="1000"/>
+        <service android:exported="true" android:foregroundServiceType="mediaProjection" android:name="com.yadea.amap.utils.screenrecording.ScreenRecordService"/>
+        <receiver android:exported="true" android:name="com.yadea.amap.utils.screenrecording.NotificationReceiver"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.CitySelectBaiDuActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.amap.view.DashboardRideTrackActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.amap.ridetrack.RideTrackHomeActivity" android:screenOrientation="portrait"/>
+        <service android:enabled="true" android:exported="true" android:name="com.baidu.location.f" android:process=":remote"/>
+        <meta-data android:name="BaiduMobAd_STAT_ID" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="com.baidu.lbsapi.API_KEY" android:value="REDACTED_BY_SANITIZER"/>
+        <service android:exported="true" android:foregroundServiceType="location" android:name="com.yadea.amap.service.ForegroundService"/>
+        <meta-data android:name="com.amap.api.v2.apikey" android:value="REDACTED_BY_SANITIZER"/>
+        <service android:exported="true" android:name="com.amap.api.location.APSService"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.CustomizeKeyActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.FeelLightSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.carkey.vivo.ShowCardActivity" android:screenOrientation="portrait" android:taskAffinity="com.yadea"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.carkey.vivo.VivoCarKeyActivity" android:screenOrientation="portrait" android:taskAffinity="com.yadea"/>
+        <activity android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.carkey.oppo.OppoCarKeyActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.family.AddFamilyCountActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.LowPowerModeInfoActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.activity.MoveVehiclePreparingActivity" android:screenOrientation="portrait"/>
+        <service android:exported="false" android:foregroundServiceType="dataSync" android:name="com.yadea.smartmoto.vehicle.service.MoveVehicleForegroundService" android:stopWithTask="false"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.MaxSpeedSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VirtualTrialActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.family.FamilyAccountMangerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TransferAccountPermissionActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.LoveCarMangerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.LoveCarMangerVirtualActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.LuggageCaseInfoActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.LightSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.voice.MiVoiceSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.voice.OppoVoiceSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.onekey.OneKeyOpenActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.onekey.OneKeyOpenActivity2" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.onekey.OneKeyDistanceActivity" android:screenOrientation="portrait"/>
+        <service android:exported="true" android:foregroundServiceType="dataSync" android:name="com.yadea.smartmoto.vehicle.carkey.xiaomi.MiService2">
+            <intent-filter>
+                <action android:name="serviceAction"/>
+            </intent-filter>
+        </service>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.family.FamilyOpenIntelligenceActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.family.FamilyPermissionActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.activity.CustomPowerOnDistancesActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.activity.X1VehicleSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.UserSelectRangeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.UserOpenOffCarActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleControlActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ScooterDeviceInfoActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ScooterControlActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.NotifyActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ScooterDeviceUpdateActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ScooterDeviceUpdateInfoActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleModelSelectActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleModelSelectColorActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TyreInfoActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.tire.NewTireInfoActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.activity.FaultCheckActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTask" android:name="com.yadea.smartmoto.vehicle.activity.FaultCheckRouterActivity" android:screenOrientation="portrait" android:theme="@style/TransparentViewStyle"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.vehicle.activity.FaultCheckDetailActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.family.FamilyCarSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.AutoShutDownActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TPowerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.AutoOnOffActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BraceAutoShutDownActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.DumpWarningActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ScheduledShutDownActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ScheduledShutDown2Activity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.EggSoundActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.pwdunlock.PassWordUnlockActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleVolumeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SimulatedSoundActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.AutomaticLightActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TurnSignalActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.StartLightActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BackLightActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SosContactActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.DelayLightActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.AssistDriveLightActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ReversingFunctionActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.lostmode.LostReportModeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.HelpPromoteActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.HelpPromotePlusActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.HelpPromotePlus2Activity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ConstantSpeedModeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.MultifunctionActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.X1EnergyRecoveryActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.EnergyRecoveryActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BleNearlyAutoUnlockActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.SlopeDescentActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ShowInstrumentEnduranceActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SettingVoiceHelperActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TemperatureUnitActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SpeedUnitActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.DistanceUnitActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.X1DistanceUnitActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.LowPowerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ArmedModeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BodyStabilityActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BrakePowerOffActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TopSpeedActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.MaxSpeedLimitActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.AntiLockActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SeatCushionSensorActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SeatPowerUpActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TempleInductionActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleAlarmActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleAlarmSensitivityActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleCustomizeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VehicleCustomizeActivity2" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.EmergencyContactActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.DumpNoticeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.labexploration.LabExplorationActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.GaugeStyleHandOffActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.CapacitySettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BleMeterTimeSyncActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.RampStopsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.VoltagePlatformActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BracketPoweredActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ChargingPowerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ChargeCapActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.HeatedSeatsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.carkey.xiaomi.MiCarKeyActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.GaugeSettingsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.SuddenBrakingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.QuietModeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.EnduranceModeActivity" android:screenOrientation="portrait"/>
+        <service android:exported="true" android:name="com.vivo.car.networking.sdk.nearby.NearbyService" android:permission="com.vivo.car.networking.CAR_PERMISSION">
+            <intent-filter>
+                <action android:name="com.vivo.car.action.CONTROL"/>
+            </intent-filter>
+        </service>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.ReadyPActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.IotTamperProofActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.locationswitch.LocationSwitchActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.RetrofitIoTQRScanActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.OldVehicleSoundEffectsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.MsgAsyncActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.carkey.oppo.cotrol2.view.CarControlActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.home.PeripheralsHomeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.charger.PeripheralsChargerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.home.PeripheralsHomeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.bind.PeripheralsScanActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.charger.PeripheralsChargerActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.bind.PeripheralsScanQrCodeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.camera.PeripheralsCameraActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.radar.PeripheralsSmartRadarDetailActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.OTDActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BrightnessAdjustmentActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.HibernateModeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.BrightnessAdjustmentActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.TrackModeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.radar.RadarActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.tire_pressure.ExternalTirePressureActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.bleKey.PeripheralsBleKeyDetailActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.tire_pressure.RealTimeTirePressureActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.electronichandlelock.PeripheralsElectronicHandleLockActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.boot.SmartBootActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.theme.WallpaperSkinActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.theme.wallpaper.WallpaperUploadActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.theme.wallpaper.WallpaperCropActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.peripherals.svin.PeripheralsSelectCarActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.activity.ConfigSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.view.GearMemoryActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.wxsmart.WxSmartActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.vehicle.carsetting.YdCarSettingActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.login.view.RegisteredActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.login.view.ChangePasswordActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.login.view.BindTypeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.login.view.LoginTypeActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:launchMode="singleTop" android:name="com.yadea.smartmoto.main.view.OneTapLoginActivity" android:screenOrientation="portrait"/>
+        <meta-data android:name="JPUSH_APPKEY" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="JPUSH_CHANNEL" android:value="developer-default"/>
+        <activity android:exported="true" android:name="com.yadea.smartmoto.push.view.OpenClickActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="com.yadea.smartmoto.push.view.OpenClickActivity"/>
+            </intent-filter>
+        </activity>
+        <service android:exported="false" android:label="PushService" android:name="com.yadea.smartmoto.push.service.GeTuiService" android:process=":pushservice"/>
+        <service android:exported="true" android:name="com.yadea.smartmoto.push.service.YadeaIntentService"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:launchMode="singleTop" android:name="com.sina.weibo.sdk.share.ShareResultActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.sina.weibo.sdk.action.ACTION_SDK_REQ_ACTIVITY"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.sina.weibo.sdk.action.ACTION_SDK_REQ_STORY"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <provider android:authorities="com.yadea.smartmoto.share.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name="com.yadea.smartmoto.share.provider.ShareFileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_file_paths"/>
+        </provider>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.sound.effect.activity.SoundEffectEditActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.sound.effect.activity.BootSoundEffectActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.sound.effect.activity.SoundEffectAddActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.sound.effect.activity.CustomSoundEffectListActivity" android:screenOrientation="portrait"/>
+        <service android:enabled="true" android:exported="false" android:foregroundServiceType="camera" android:name="com.shuyu.waveview.recorder.RecordService"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize|uiMode" android:exported="false" android:name="com.yadea.smartmoto.video.VideoPreviewActivity"/>
+        <activity android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.DashCamActivity" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.DashCamA223Activity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.DashCamSettingsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.PlaybackActivity" android:screenOrientation="portrait"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.DashCamVideoDetailsActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.DownloadingListActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.DownloadingA223ListActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.ModifyWIFIPwdActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.ModifyWIFINameActivity" android:screenOrientation="portrait"/>
+        <activity android:exported="false" android:name="com.yadea.smartmoto.dvr.activity.PlaybackA223Activity" android:screenOrientation="portrait"/>
+        <meta-data android:name="com.yadea.smartmoto.common.interceptor.AppConfiguration" android:value="ConfigModule"/>
+        <activity android:name="com.baidu.navisdk.ui.video.BNVideoActivity" android:screenOrientation="portrait" android:theme="@android:style/Theme.NoTitleBar" android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <service android:exported="false" android:name="com.baidu.navisdk.impl.favorites.database.FavDataService"/>
+        <provider android:authorities="com.yadea.smartmoto.bnav_provider" android:exported="false" android:grantUriPermissions="true" android:name="com.baidu.navisdk.adapter.BNavFileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/nsdk_provider_paths"/>
+        </provider>
+        <meta-data android:name="design_width_in_dp" android:value="375"/>
+        <meta-data android:name="design_height_in_dp" android:value="812"/>
+        <service android:exported="false" android:name="com.shenghao.blesdk.service.BluetoothService"/>
+        <meta-data android:name="com.huawei.wearengine.sdk.api_level" android:value="6"/>
+        <activity android:configChanges="fontScale|uiMode" android:excludeFromRecents="true" android:exported="false" android:name="com.huawei.wearengine.ClientHubActivity" android:theme="@android:style/Theme.Light.Panel"/>
+        <activity android:configChanges="orientation|screenLayout|screenSize" android:name="cc.shinichi.library.view.ImagePreviewActivity" android:theme="@style/Theme.ImagePreview"/>
+        <provider android:authorities="com.yadea.smartmoto.initprovider" android:exported="false" android:name="cc.shinichi.library.InitProvider"/>
+        <activity android:name="com.lxj.xpopup.util.XPermission$PermissionActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <provider android:authorities="com.yadea.smartmoto.luckProvider" android:exported="false" android:grantUriPermissions="true" android:name="com.luck.picture.lib.basic.PictureFileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/ps_file_paths"/>
+        </provider>
+        <service android:enabled="true" android:foregroundServiceType="location" android:name="com.luck.picture.lib.service.ForegroundService"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.luck.picture.lib.basic.PictureSelectorSupporterActivity" android:theme="@style/Base.Theme.NoActionBar"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.luck.picture.lib.basic.PictureSelectorTransparentActivity" android:theme="@style/Picture.Theme.Translucent"/>
+        <receiver android:exported="true" android:name="com.coloros.ocs.carlink.inner.OplusCarReceiver" android:permission="com.oppo.permission.safe.BLUETOOTH">
+            <intent-filter>
+                <action android:name="oppo.intent.action.opluscarlink.INIT_OPLUS_SDK"/>
+            </intent-filter>
+        </receiver>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:name="com.yadea.smartmoto.aop.util.PermissionUtils$PermissionActivity" android:theme="@style/AOP_Activity_Translucent" android:windowSoftInputMode="stateAlwaysHidden"/>
+        <uses-library android:name="androidx.camera.extensions.impl" android:required="false"/>
+        <service android:enabled="false" android:exported="false" android:name="androidx.camera.core.impl.MetadataHolderService">
+            <meta-data android:name="androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER" android:value="androidx.camera.camera2.Camera2Config$DefaultProvider"/>
+        </service>
+        <meta-data android:name="flutterProjectType" android:value="module"/>
+        <activity android:exported="false" android:name="io.flutter.plugins.urllauncher.WebViewActivity" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/>
+        <meta-data android:name="com.bumptech.glide.integration.okhttp3.OkHttpGlideModule" android:value="GlideModule"/>
+        <activity android:excludeFromRecents="true" android:exported="false" android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <service android:exported="true" android:name="com.google.android.gms.auth.api.signin.RevocationBoundService" android:permission="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION" android:visibleToInstantApps="true"/>
+        <activity android:exported="false" android:name="com.google.android.gms.common.api.GoogleApiActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <meta-data android:name="com.google.android.gms.version" android:value="@integer/google_play_services_version"/>
+        <provider android:authorities="com.yadea.smartmoto.androidx-startup" android:exported="false" android:name="androidx.startup.InitializationProvider">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup"/>
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" android:value="androidx.startup"/>
+            <meta-data android:name="androidx.lifecycle.ProcessLifecycleInitializer" android:value="androidx.startup"/>
+            <meta-data android:name="androidx.profileinstaller.ProfileInstallerInitializer" android:value="androidx.startup"/>
+        </provider>
+        <service android:directBootAware="false" android:enabled="@bool/enable_system_alarm_service_default" android:exported="false" android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"/>
+        <service android:directBootAware="false" android:enabled="@bool/enable_system_job_service_default" android:exported="true" android:name="androidx.work.impl.background.systemjob.SystemJobService" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service android:directBootAware="false" android:enabled="@bool/enable_system_foreground_service_default" android:exported="false" android:name="androidx.work.impl.foreground.SystemForegroundService"/>
+        <receiver android:directBootAware="false" android:enabled="true" android:exported="false" android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"/>
+        <receiver android:directBootAware="false" android:enabled="false" android:exported="false" android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED"/>
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="false" android:enabled="false" android:exported="false" android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy">
+            <intent-filter>
+                <action android:name="android.intent.action.BATTERY_OKAY"/>
+                <action android:name="android.intent.action.BATTERY_LOW"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="false" android:enabled="false" android:exported="false" android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy">
+            <intent-filter>
+                <action android:name="android.intent.action.DEVICE_STORAGE_LOW"/>
+                <action android:name="android.intent.action.DEVICE_STORAGE_OK"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="false" android:enabled="false" android:exported="false" android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy">
+            <intent-filter>
+                <action android:name="android.net.conn.CONNECTIVITY_CHANGE"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="false" android:enabled="false" android:exported="false" android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="false" android:enabled="@bool/enable_system_alarm_service_default" android:exported="false" android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver">
+            <intent-filter>
+                <action android:name="androidx.work.impl.background.systemalarm.UpdateProxies"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="false" android:enabled="true" android:exported="true" android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS"/>
+            </intent-filter>
+        </receiver>
+        <uses-library android:name="androidx.window.extensions" android:required="false"/>
+        <uses-library android:name="androidx.window.sidecar" android:required="false"/>
+        <meta-data android:name="com.yadea.net.business.common.CommonConfiguration" android:value="ConfigModule"/>
+        <meta-data android:name="com.yadea.net.business.smartmoto.BaseSmartMotoConfiguration" android:value="ConfigModule"/>
+        <provider android:authorities="com.yadea.smartmoto.rmonitor-installer" android:exported="false" android:name="com.tencent.rmonitor.launch.AppLaunchMonitorInstaller"/>
+        <service android:directBootAware="true" android:exported="false" android:name="androidx.room.MultiInstanceInvalidationService"/>
+        <provider android:authorities="com.yadea.smartmoto.EasyFloatInitializer" android:exported="false" android:multiprocess="true" android:name="com.lzf.easyfloat.EasyFloatInitializer"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:multiprocess="true" android:name="com.blankj.utilcode.util.Utils$TransActivity" android:theme="@style/ActivityTranslucent" android:windowSoftInputMode="stateAlwaysHidden"/>
+        <provider android:authorities="com.yadea.smartmoto.utilcode.provider" android:exported="false" android:grantUriPermissions="true" android:multiprocess="true" android:name="com.blankj.utilcode.util.Utils$FileProvider4UtilCode">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/util_code_provider_paths"/>
+        </provider>
+        <service android:exported="false" android:name="no.nordicsemi.android.support.v18.scanner.ScannerService"/>
+        <receiver android:exported="true" android:name="no.nordicsemi.android.support.v18.scanner.PendingIntentReceiver">
+            <intent-filter>
+                <action android:name="no.nordicsemi.android.support.v18.ACTION_FOUND"/>
+            </intent-filter>
+        </receiver>
+        <meta-data android:name="OPPOPUSH_APPKEY" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="OPPOPUSH_APPSECRET" android:value="REDACTED_BY_SANITIZER"/>
+        <service android:exported="true" android:name="com.igexin.sdk.OppoPushService" android:permission="com.coloros.mcs.permission.RECIEVE_MCS_MESSAGE" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.coloros.mcs.action.RECEIVE_MCS_MESSAGE"/>
+            </intent-filter>
+        </service>
+        <service android:exported="true" android:name="com.igexin.sdk.OppoAppPushService" android:permission="com.heytap.mcs.permission.RECIEVE_PUSH_MESSAGE" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"/>
+                <action android:name="com.heytap.msp.push.RECEIVE_MCS_MESSAGE"/>
+            </intent-filter>
+        </service>
+        <meta-data android:name="sdkVersion" android:value="3400"/>
+        <receiver android:directBootAware="false" android:enabled="true" android:exported="true" android:name="androidx.profileinstaller.ProfileInstallReceiver" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SKIP_FILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION"/>
+            </intent-filter>
+        </receiver>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:launchMode="singleTop" android:name="com.maning.imagebrowserlibrary.MNImageBrowserActivity" android:screenOrientation="sensor" android:theme="@style/ImageBrowserTheme"/>
+        <activity android:configChanges="orientation|screenSize" android:exported="false" android:name="com.sina.weibo.sdk.web.WebActivity" android:windowSoftInputMode="adjustResize"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="singleTop" android:name="com.sina.weibo.sdk.share.ShareTransActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="singleTop" android:name="com.sina.weibo.sdk.share.ShareStoryActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="singleTop" android:name="com.sina.weibo.sdk.share.ShareChatActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <provider android:authorities="com.yadea.smartmoto.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name="androidx.core.content.FileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/>
+        </provider>
+        <provider android:authorities="com.yadea.smartmoto.svcmgr" android:exported="false" android:name="com.yadea.smartmoto.servicemanager.ServiceProvider"/>
+        <activity android:exported="false" android:name="com.yadea.spider.crash.CrashListActivity"/>
+        <activity android:exported="false" android:name="com.yadea.spider.crash.LogDetailActivity"/>
+        <provider android:authorities="com.yadea.smartmoto.spider.EasyFloatInitializer" android:exported="false" android:multiprocess="true" android:name="com.yadea.spider.widget.window.EasyFloatInitializer"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="false" android:name="com.alipay.sdk.app.H5PayActivity" android:theme="@android:style/Theme.NoTitleBar"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="false" android:name="com.alipay.sdk.app.H5AuthActivity" android:theme="@android:style/Theme.NoTitleBar"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="true" android:launchMode="singleInstance" android:name="com.alipay.sdk.app.PayResultActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="true" android:launchMode="singleTask" android:name="com.alipay.sdk.app.AlipayResultActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="false" android:name="com.alipay.sdk.app.H5OpenAuthActivity" android:screenOrientation="behind" android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <activity android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="false" android:name="com.alipay.sdk.app.APayEntranceActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <meta-data android:name="JCORE_VT" android:value="r5280"/>
+        <provider android:authorities="com.yadea.smartmoto.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name="com.yadea.bsdiff.provider.BsDiffFileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/bsdiff_provider_paths"/>
+        </provider>
+        <meta-data android:name="huawei_module_scankit_local" android:value="21200301"/>
+        <meta-data android:name="huawei_module_scankit_sdk_version" android:value="scanplus:2.12.0.301"/>
+        <meta-data android:name="com.huawei.hms.client.service.name:scanplus" android:value="scanplus:2.12.0.301"/>
+        <meta-data android:name="com.huawei.hms.min_api_level:scanplus:huawei_module_scankit" android:value="1"/>
+        <meta-data android:name="com.huawei.hms.min_api_level:scanplus:hmscore" android:value="1"/>
+        <activity android:configChanges="navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:launchMode="singleTask" android:name="com.huawei.hms.hmsscankit.ScanKitActivity"/>
+        <provider android:authorities="com.yadea.smartmoto.MLInitializerProvider" android:exported="false" android:name="com.huawei.hms.mlsdk.common.provider.MLInitializerProvider"/>
+        <meta-data android:name="com.huawei.hms.client.appid" android:value="100321477"/>
+        <service android:exported="false" android:name="com.igexin.sdk.HmsPushMessageService" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.huawei.push.action.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
+        <receiver android:directBootAware="true" android:exported="true" android:name="com.huawei.hms.support.api.push.PushMsgReceiver" android:permission="com.yadea.smartmoto.permission.PROCESS_PUSH_MSG">
+            <intent-filter>
+                <action android:name="com.huawei.intent.action.PUSH_DELAY_NOTIFY"/>
+                <action android:name="com.huawei.intent.action.PUSH"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:directBootAware="true" android:exported="true" android:name="com.huawei.hms.support.api.push.PushReceiver" android:permission="com.yadea.smartmoto.permission.PROCESS_PUSH_MSG">
+            <intent-filter>
+                <action android:name="com.huawei.android.push.intent.REGISTRATION"/>
+                <action android:name="com.huawei.android.push.intent.RECEIVE"/>
+            </intent-filter>
+        </receiver>
+        <service android:directBootAware="true" android:enabled="true" android:exported="true" android:name="com.huawei.hms.support.api.push.service.HmsMsgService" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.huawei.push.msg.NOTIFY_MSG"/>
+                <action android:name="com.huawei.push.msg.PASSBY_MSG"/>
+            </intent-filter>
+        </service>
+        <provider android:authorities="com.yadea.smartmoto.huawei.push.provider" android:exported="true" android:name="com.huawei.hms.support.api.push.PushProvider" android:readPermission="com.yadea.smartmoto.permission.PUSH_PROVIDER" android:writePermission="com.yadea.smartmoto.permission.PUSH_WRITE_PROVIDER"/>
+        <meta-data android:name="com.huawei.hms.client.service.name:push" android:value="push:6.7.0.300"/>
+        <meta-data android:name="com.huawei.hms.min_api_level:push:push" android:value="1"/>
+        <activity android:exported="false" android:name="com.huawei.hms.support.api.push.TransActivity"/>
+        <provider android:authorities="com.yadea.smartmoto.aaidinitprovider" android:exported="false" android:initOrder="500" android:name="com.huawei.hms.aaid.InitProvider"/>
+        <meta-data android:name="com.huawei.hms.client.service.name:opendevice" android:value="opendevice:6.7.0.300"/>
+        <meta-data android:name="com.huawei.hms.min_api_level:opendevice:push" android:value="1"/>
+        <meta-data android:name="com.huawei.hms.client.service.name:base" android:value="base:6.6.0.300"/>
+        <meta-data android:name="com.huawei.hms.min_api_level:base:hmscore" android:value="1"/>
+        <meta-data android:name="availableLoaded" android:value="yes"/>
+        <provider android:authorities="com.yadea.smartmoto.AGCInitializeProvider" android:exported="false" android:name="com.huawei.agconnect.core.provider.AGConnectInitializeProvider"/>
+        <service android:exported="false" android:name="com.huawei.agconnect.core.ServiceDiscovery"/>
+        <meta-data android:name="GETUI_APPID" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="ZX_CHANNEL_ID" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="ZX_APPID_GETUI" android:value="REDACTED_BY_SANITIZER"/>
+        <service android:exported="false" android:label="NotificationCenter" android:name="com.igexin.sdk.PushService" android:process=":pushservice"/>
+        <service android:exported="true" android:name="com.igexin.sdk.GTIntentService"/>
+        <service android:exported="true" android:name="com.igexin.sdk.GService" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.getui.sdk.action"/>
+            </intent-filter>
+        </service>
+        <activity android:exported="true" android:name="com.igexin.sdk.GetuiActivity" android:process=":pushservice" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.getui.sdk.action"/>
+            </intent-filter>
+        </activity>
+        <activity android:configChanges="orientation|screenSize" android:exported="false" android:name="com.igexin.sdk.PopupActivity" android:process=":pushservice" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <meta-data android:name="GTSDK_VERSION" android:value="3.3.7.0"/>
+        <service android:exported="false" android:name="com.getui.gtc.GtcService">
+            <intent-filter>
+                <action android:name="com.getui.gtc.sdk.service.action"/>
+            </intent-filter>
+        </service>
+        <provider android:authorities="com.yadea.smartmoto.getui.gtc.provider" android:exported="false" android:name="com.getui.gtc.base.GtcProvider"/>
+        <meta-data android:name="MIPUSH_SDK_VERSION_CODE" android:value="50602"/>
+        <meta-data android:name="MIPUSH_SDK_VERSION_NAME" android:value="5_6_2-C"/>
+        <meta-data android:name="MIPUSH_APPID" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="MIPUSH_APPKEY" android:value="REDACTED_BY_SANITIZER"/>
+        <service android:enabled="true" android:exported="true" android:name="com.xiaomi.mipush.sdk.PushMessageHandler" android:permission="com.xiaomi.xmsf.permission.MIPUSH_RECEIVE" android:process=":pushservice"/>
+        <service android:enabled="true" android:name="com.xiaomi.mipush.sdk.MessageHandleService" android:process=":pushservice"/>
+        <receiver android:exported="true" android:name="com.igexin.sdk.MiuiPushReceiver" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.xiaomi.mipush.RECEIVE_MESSAGE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.xiaomi.mipush.MESSAGE_ARRIVED"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.xiaomi.mipush.ERROR"/>
+            </intent-filter>
+        </receiver>
+        <activity android:enabled="true" android:excludeFromRecents="true" android:exported="true" android:launchMode="singleInstance" android:name="com.xiaomi.mipush.sdk.NotificationClickedActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <meta-data android:name="supportStyle" android:value="scene|voip"/>
+        </activity>
+        <meta-data android:name="api_key" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="app_id" android:value="REDACTED_BY_SANITIZER"/>
+        <receiver android:exported="false" android:name="com.igexin.sdk.VivoPushMessageReceiver" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.vivo.pushclient.action.RECEIVE"/>
+            </intent-filter>
+        </receiver>
+        <meta-data android:name="sdk_version_vivo" android:value="488"/>
+        <service android:exported="true" android:name="com.vivo.push.sdk.service.CommandClientService" android:permission="com.push.permission.UPSTAGESERVICE" android:process=":pushservice"/>
+        <meta-data android:name="local_iv" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="com.vivo.push.support_monitor" android:value="1"/>
+        <meta-data android:name="MEIZUPUSH_APPID" android:value="REDACTED_BY_SANITIZER"/>
+        <meta-data android:name="MEIZUPUSH_APPKEY" android:value="REDACTED_BY_SANITIZER"/>
+        <receiver android:exported="true" android:name="com.igexin.sdk.FlymePushReceiver" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.meizu.flyme.push.intent.MESSAGE"/>
+                <action android:name="com.meizu.flyme.push.intent.REGISTER.FEEDBACK"/>
+                <action android:name="com.meizu.flyme.push.intent.UNREGISTER.FEEDBACK"/>
+                <action android:name="com.meizu.c2dm.intent.REGISTRATION"/>
+                <action android:name="com.meizu.c2dm.intent.RECEIVE"/>
+                <category android:name="com.yadea.smartmoto"/>
+            </intent-filter>
+        </receiver>
+        <meta-data android:name="com.hihonor.push.app_id" android:value="104454293"/>
+        <service android:exported="false" android:name="com.igexin.sdk.HonorPushMessageService" android:process=":pushservice">
+            <intent-filter>
+                <action android:name="com.hihonor.push.action.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
+        <service android:exported="true" android:name="com.igexin.assist.control.stp.StpService" android:permission="com.getui.vendor.push.permission" android:process=":pushservice">
+            <intent-filter>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="com.sdk.ups.action.com.yadea.smartmoto"/>
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.hihonor.push.sdk_version" android:value="7.0.61.303"/>
+        <provider android:authorities="com.yadea.smartmoto.autosize-init-provider" android:exported="false" android:multiprocess="true" android:name="me.jessyan.autosize.InitProvider"/>
+        <service android:exported="true" android:name="com.meizu.cloud.pushsdk.NotificationService"/>
+        <receiver android:exported="false" android:name="com.meizu.cloud.pushsdk.MzPushSystemReceiver" android:permission="com.meizu.flyme.permission.PUSH">
+            <intent-filter>
+                <action android:name="com.meizu.flyme.push.intent.PUSH_SYSTEM"/>
+            </intent-filter>
+        </receiver>
+        <meta-data android:name="com.huawei.hms.client.service.name:dynamic-api" android:value="dynamic-api:1.0.24.300"/>
+        <meta-data android:name="com.huawei.hms.min_api_level:dynamic-api:huawei_module_dynamicloader" android:value="10"/>
+        <activity android:configChanges="fontScale|layoutDirection|locale|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:excludeFromRecents="true" android:exported="false" android:hardwareAccelerated="true" android:name="com.huawei.hms.activity.BridgeActivity" android:screenOrientation="behind" android:theme="@style/Base_Translucent">
+            <meta-data android:name="hwc-theme" android:value="androidhwext:style/Theme.Emui.Translucent"/>
+        </activity>
+        <activity android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize" android:exported="false" android:name="com.huawei.hms.activity.EnableServiceActivity"/>
+        <meta-data android:name="XIAOMI" android:value="ANALYSYS_CHANNEL"/>
+        <meta-data android:name="BUGLY_APP_CHANNEL" android:value="XIAOMI"/>
+    </application>
+</manifest>

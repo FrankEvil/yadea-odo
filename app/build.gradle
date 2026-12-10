@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.yadea.odo'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.yadea.odo"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            // 调试页与演示数据注入入口在 debug 下开放
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file("../debug.jks")
+            storePassword "odoodo"
+            keyAlias "odo"
+            keyPassword "odoodo"
+        }
+    }
+
+    buildTypes.all { it.signingConfig = signingConfigs.debug }
+}
+
+// 本工程无第三方依赖，纯 Android SDK
+dependencies {
+}

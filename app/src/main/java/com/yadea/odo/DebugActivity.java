@@ -1,0 +1,281 @@
+package com.yadea.odo;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.bluetooth.BluetoothDevice;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.os.Bundle;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.yadea.odo.core.BleClient;
+import com.yadea.odo.core.LogBus;
+import com.yadea.odo.core.Protocol;
+import com.yadea.odo.core.SyncManager;
+import com.yadea.odo.core.TtpParser;
+import com.yadea.odo.data.OdoStore;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** 联调面板：扫描、连接、发指令、看回包、填协议参数。 */
+public class DebugActivity extends Activity implements LogBus.Sink {
+
+    private TextView dbgStatus, dbgTarget, dbgLog;
+    private ScrollView dbgScroll;
+    private final List<BluetoothDevice> devices = new ArrayList<>();
+    private final List<Integer> rssis = new ArrayList<>();
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setContentView(R.layout.activity_debug);
+
+        dbgStatus = findViewById(R.id.dbgStatus);
+        dbgTarget = findViewById(R.id.dbgTarget);
+        dbgLog = findViewById(R.id.dbgLog);
+        dbgScroll = findViewById(R.id.dbgScroll);
+
+        Protocol.load(this);
+
+        findViewById(R.id.btnScanAll).setOnClickListener(v -> scanAll());
+        findViewById(R.id.btnConnect).setOnClickListener(v -> connectTarget());
+        findViewById(R.id.btnStatus).setOnClickListener(v -> sendStatus());
+        findViewById(R.id.btnParams).setOnClickListener(v -> editParams());
+        findViewById(R.id.btnCopy).setOnClickListener(v -> copyLog());
+        findViewById(R.id.btnParams).setOnLongClickListener(v -> { fillMock(); return true; });
+        findViewById(R.id.btnClear).setOnClickListener(v -> {
+            LogBus.clear();
+            dbgLog.setText("");
+        });
+
+        LogBus.setSink(this);
+        refreshHeader();
+        dbgLog.setText(LogBus.dump());
+
+        LogBus.add("UI", "调试页启动");
+        LogBus.add("UI", "协议 " + Protocol.status());
+
+        // adb 启动时带 --ez mock true 可直接注入演示数据，免点击
+        if (getIntent() != null && getIntent().getBooleanExtra("mock", false)) {
+            fillMock();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        LogBus.setSink(null);
+    }
+
+    private void refreshHeader() {
+        dbgStatus.setText("协议状态：" + Protocol.status());
+        String mac = OdoStore.mac(this);
+        dbgTarget.setText("目标：" + (mac.isEmpty() ? "未绑定" : OdoStore.name(this) + "  " + mac));
+    }
+
+    // ==================== 扫描 ====================
+
+    private void scanAll() {
+        devices.clear();
+        rssis.clear();
+        LogBus.add("UI", "开始扫描 12 秒，列出全部广播设备");
+        BleClient c = new BleClient(this);
+
+        // 先列已配对
+        List<BluetoothDevice> bonded = c.bondedCandidates();
+        LogBus.add("UI", "已配对候选 " + bonded.size() + " 个");
+
+        c.scan(list -> runOnUiThread(() -> {
+            devices.clear();
+            devices.addAll(list);
+            rssis.clear();
+            for (int i = 0; i < list.size(); i++) rssis.add(0);
+            StringBuilder sb = new StringBuilder();
+            sb.append("扫描到 ").append(list.size()).append(" 台设备：\n");
+            for (BluetoothDevice d : list) {
+                String n;
+                try { n = d.getName(); } catch (Exception e) { n = "?"; }
+                sb.append("  ").append(d.getAddress()).append("  ").append(n)
+                        .append("  bond=").append(d.getBondState()).append('\n');
+            }
+            LogBus.add("UI", sb.toString());
+        }), 12000);
+
+        dbgScroll.postDelayed(() -> showDevicePicker(), 12500);
+    }
+
+    private void showDevicePicker() {
+        if (devices.isEmpty()) {
+            LogBus.add("UI", "扫描结束，没有设备");
+            return;
+        }
+        String[] items = new String[devices.size()];
+        for (int i = 0; i < devices.size(); i++) {
+            BluetoothDevice d = devices.get(i);
+            String n;
+            try { n = d.getName(); } catch (Exception e) { n = "?"; }
+            items[i] = d.getAddress() + "  " + n;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("选择要操作的设备")
+                .setItems(items, (dlg, which) -> {
+                    BluetoothDevice d = devices.get(which);
+                    String n;
+                    try { n = d.getName(); } catch (Exception e) { n = "设备"; }
+                    OdoStore.setMac(this, d.getAddress());
+                    OdoStore.setName(this, n == null ? "设备" : n);
+                    LogBus.add("UI", "选中 " + d.getAddress() + " " + n);
+                    refreshHeader();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ==================== 连接与指令 ====================
+
+    private void connectTarget() {
+        String mac = OdoStore.mac(this);
+        if (mac.isEmpty()) { toast("先扫描并选一个设备"); return; }
+        LogBus.add("UI", "发起连接 " + mac);
+        SyncManager.get().sync(this, (ok, msg, snap) -> runOnUiThread(() -> {
+            LogBus.add("UI", "结果 " + (ok ? "成功" : "失败") + "：" + msg);
+            if (ok && snap != null) {
+                LogBus.add("UI", String.format(Locale.US,
+                        "解析 odo=%.1f soc=%.0f rng=%.0f trip=%.1f spd=%.0f",
+                        snap.odo, snap.soc, snap.range, snap.trip, snap.speed));
+            }
+            refreshHeader();
+        }));
+    }
+
+    private void sendStatus() {
+        String mac = OdoStore.mac(this);
+        if (mac.isEmpty()) { toast("先扫描并选一个设备"); return; }
+        LogBus.add("UI", "发送车况查询 07 01 0D");
+        SyncManager.get().command(this, Protocol.CMD_STATUS, (ok, msg, snap) ->
+                runOnUiThread(() -> LogBus.add("UI", "车况结果 " + (ok ? "成功" : msg))));
+    }
+
+    // ==================== 参数配置 ====================
+
+    private void editParams() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+
+        EditText etSvc = field(box, "服务 UUID", Protocol.SERVICE_UUID);
+        EditText etWr = field(box, "写入特征 UUID", Protocol.WRITE_UUID);
+        EditText etNt = field(box, "通知特征 UUID", Protocol.NOTIFY_UUID);
+        EditText etOdo = num(box, "ODO 偏移（字节）", Protocol.OFF_ODO);
+        EditText etSoc = num(box, "SOC 偏移", Protocol.OFF_SOC);
+        EditText etRng = num(box, "续航偏移", Protocol.OFF_RANGE);
+        EditText etTrip = num(box, "本次里程偏移", Protocol.OFF_TRIP);
+        EditText etSpd = num(box, "速度偏移", Protocol.OFF_SPEED);
+        EditText etScale = num(box, "缩放倍数（原始值/该数）", Protocol.SCALE);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+
+        new AlertDialog.Builder(this)
+                .setTitle("协议参数")
+                .setView(sv)
+                .setPositiveButton("保存", (d, w) -> {
+                    Protocol.save(this,
+                            text(etSvc), text(etWr), text(etNt),
+                            parse(etOdo), parse(etSoc), parse(etRng),
+                            parse(etTrip), parse(etSpd), parse(etScale), true);
+                    refreshHeader();
+                    LogBus.add("UI", "参数已保存：" + Protocol.status());
+                    toast("已保存");
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private EditText field(LinearLayout box, String hint, String val) {
+        TextView t = new TextView(this);
+        t.setText(hint);
+        t.setTextSize(11);
+        t.setPadding(0, (int) (8 * getResources().getDisplayMetrics().density), 0, 0);
+        box.addView(t);
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setTextSize(11);
+        e.setSingleLine(true);
+        e.setText(val == null ? "" : val);
+        box.addView(e);
+        return e;
+    }
+
+    private EditText num(LinearLayout box, String hint, int val) {
+        EditText e = field(box, hint, val < 0 ? "" : String.valueOf(val));
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        return e;
+    }
+
+    private String text(EditText e) { return e.getText().toString().trim(); }
+
+    private int parse(EditText e) {
+        try { return Integer.parseInt(e.getText().toString().trim()); }
+        catch (Exception ex) { return -1; }
+    }
+
+    // ==================== 日志 ====================
+
+    @Override
+    public void onLog(String line) {
+        dbgLog.append(line + "\n");
+        dbgScroll.post(() -> dbgScroll.fullScroll(android.view.View.FOCUS_DOWN));
+    }
+
+    /** 长按「填参数」注入演示数据，用于联调前预览界面 */
+    private void fillMock() {
+        com.yadea.odo.data.TtpData d = com.yadea.odo.core.MockData.build();
+        com.yadea.odo.data.TtpStore.save(this, d);
+        com.yadea.odo.data.OdoStore.Snap s = new com.yadea.odo.data.OdoStore.Snap();
+        s.odo = d.num("odo");
+        s.soc = d.num("soc");
+        s.range = d.num("range");
+        s.trip = d.num("trip");
+        s.speed = d.num("speed");
+        s.time = System.currentTimeMillis();
+        s.valid = true;
+        com.yadea.odo.data.OdoStore.save(this, s);
+        com.yadea.odo.data.OdoStore.setState(this, "已连接");
+        com.yadea.odo.data.OdoStore.setMac(this, "C1:33:64:07:24:4E");
+        com.yadea.odo.data.OdoStore.setName(this, "YD6407244E");
+
+        // 造历史：今天两条（算出今日里程）+ 过去 10 天各一条
+        com.yadea.odo.data.OdoDb db = com.yadea.odo.data.OdoDb.get(this);
+        long now = System.currentTimeMillis();
+        db.insert(1222.2, 81, 65, 12.3, 0, com.yadea.odo.data.OdoDb.todayStart() + 8 * 3600000L, "MOCK", "{}");
+        db.insert(1234.5, 78, 62, 12.3, 0, now, "MOCK", "{}");
+        for (int i = 1; i <= 10; i++) {
+            long ts = now - i * 86400000L;
+            double odo = 1234.5 - 12.3 - i * 6.4;
+            db.insert(odo, 78 + i, 62 + i, 12.3, 0, ts, "MOCK", "{}");
+        }
+
+        com.yadea.odo.widget.OdoWidget.refresh(this);
+        refreshHeader();
+        LogBus.add("UI", "已注入演示数据 + 11 天历史");
+        toast("演示数据已注入");
+    }
+
+    private void copyLog() {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("yadea-log", LogBus.dump()));
+        toast("日志已复制到剪贴板");
+    }
+
+    private void toast(String m) { Toast.makeText(this, m, Toast.LENGTH_SHORT).show(); }
+}
