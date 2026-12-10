@@ -42,8 +42,8 @@ public class OdoDb extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int o, int n) {
-        db.execSQL("DROP TABLE IF EXISTS snapshot");
-        onCreate(db);
+        // 逐版本迁移，保留历史数据。以后改表结构时按下面的写法追加：
+        // if (o < 2) db.execSQL("ALTER TABLE snapshot ADD COLUMN xxx REAL");
     }
 
     public long insert(double odo, double soc, double range, double trip, double speed,
@@ -88,26 +88,31 @@ public class OdoDb extends SQLiteOpenHelper {
         return n;
     }
 
-    /** 今日里程：当日最后一条减当日第一条 */
-    public double todayDelta() {
-        long start = todayStart();
-        Cursor c = getReadableDatabase().rawQuery(
-                "SELECT MAX(odo), MIN(odo) FROM snapshot WHERE ts >= ?",
-                new String[]{String.valueOf(start)});
-        double d = 0;
-        if (c.moveToFirst() && !c.isNull(0) && !c.isNull(1)) d = c.getDouble(0) - c.getDouble(1);
-        c.close();
-        return d > 0 ? d : 0;
-    }
+    /** 相邻两条记录之间可信的最大里程增量（km），超过视为坏数据 */
+    public static final double MAX_STEP = 200;
 
+    /** 今日里程 */
+    public double todayDelta() { return deltaSince(todayStart()); }
+
+    /**
+     * 区间里程：按时间顺序累加相邻记录的正向增量。
+     * 不用 MAX-MIN：里程清零或单条坏数据都会把结果整体拉偏。
+     */
     public double deltaSince(long since) {
         Cursor c = getReadableDatabase().rawQuery(
-                "SELECT MAX(odo), MIN(odo) FROM snapshot WHERE ts >= ?",
+                "SELECT odo FROM snapshot WHERE ts >= ? AND odo > 0 ORDER BY ts ASC",
                 new String[]{String.valueOf(since)});
-        double d = 0;
-        if (c.moveToFirst() && !c.isNull(0) && !c.isNull(1)) d = c.getDouble(0) - c.getDouble(1);
+        double sum = 0, prev = -1;
+        while (c.moveToNext()) {
+            double v = c.getDouble(0);
+            if (prev >= 0) {
+                double step = v - prev;
+                if (step > 0 && step <= MAX_STEP) sum += step;
+            }
+            prev = v;
+        }
         c.close();
-        return d > 0 ? d : 0;
+        return sum;
     }
 
     public double weekDelta() { return deltaSince(weekStart()); }
@@ -122,9 +127,11 @@ public class OdoDb extends SQLiteOpenHelper {
         return c.getTimeInMillis();
     }
 
+    /** 本周起点：固定按周一算，不随系统区域设置变化 */
     public static long weekStart() {
         java.util.Calendar c = java.util.Calendar.getInstance();
-        c.set(java.util.Calendar.DAY_OF_WEEK, c.getFirstDayOfWeek());
+        int dow = c.get(java.util.Calendar.DAY_OF_WEEK);   // 周日=1 … 周六=7
+        c.add(java.util.Calendar.DAY_OF_MONTH, -((dow + 5) % 7));
         c.set(java.util.Calendar.HOUR_OF_DAY, 0);
         c.set(java.util.Calendar.MINUTE, 0);
         c.set(java.util.Calendar.SECOND, 0);
@@ -167,10 +174,15 @@ public class OdoDb extends SQLiteOpenHelper {
 
     /** 趋势图数据：按天取最后一条 */
     public List<Row> dailyTrend(int days) {
-        long since = System.currentTimeMillis() - days * 86400000L;
+        long now = System.currentTimeMillis();
+        long since = now - days * 86400000L;
+        // 按本地时区分天（直接 ts/86400000 是 UTC 日，北京时间早上 8 点才换日）
+        long tz = java.util.TimeZone.getDefault().getOffset(now);
         List<Row> out = new ArrayList<>();
+        // SQLite 中 MAX(ts) 配合裸列时，odo 取自 ts 最大的那一行，即当天最后一条
         Cursor c = getReadableDatabase().rawQuery(
-                "SELECT * FROM snapshot WHERE ts >= ? GROUP BY ts/86400000 ORDER BY ts ASC",
+                "SELECT odo, MAX(ts) AS ts FROM snapshot WHERE ts >= ? AND odo > 0"
+                        + " GROUP BY (ts + " + tz + ") / 86400000 ORDER BY ts ASC",
                 new String[]{String.valueOf(since)});
         while (c.moveToNext()) {
             Row r = new Row();

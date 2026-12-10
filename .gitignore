@@ -1,5 +1,16 @@
+# 构建缓存
 build_standalone/
 .gradle/
+build/
 *.idsig
+
+# IDE
 .idea/
 *.iml
+local.properties
+
+# 原始逆向产物归档（体积大，不进仓库，单独备份）
+_archive/
+
+# 签名密钥（按需，本地保留）
+debug.jks

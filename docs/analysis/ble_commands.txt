@@ -1,0 +1,15 @@
+BLE 车控指令（实测自 BleBicycleControlCommands$ClassicCommands）
+
+格式：07 01 [命令码]
+
+开机   07 01 04
+关机   07 01 0E
+锁车   07 01 01
+解锁   07 01 02
+寻车   07 01 03
+座垫   07 01 09
+车况   07 01 0D
+ODO清零 07 01 0A
+
+配对   generateBlePairCommand -> F0
+3B协议 generateNearUnlockGradleCommand -> 59 44 ... (带MAC混淆+校验)

@@ -34,12 +34,27 @@ public final class TtpParser {
         return sb.toString().trim();
     }
 
+    /** 是否为车况回包：帧头 0x07，且指令字节为 0x8D（OFF_CMD = -1 时跳过指令校验） */
+    public static boolean isStatusFrame(byte[] d) {
+        if (d == null || d.length < 4) return false;
+        if ((d[0] & 0xFF) != Protocol.FRAME_HEAD) return false;
+        int oc = Protocol.OFF_CMD;
+        if (oc < 0) return true;
+        return oc < d.length && (d[oc] & 0xFF) == Protocol.CMD_STATUS_RESP;
+    }
+
     /**
-     * 解析车况回包。协议参数未填时返回 null，调用方保留旧值。
+     * 解析车况回包。非车况包或协议参数未填时返回 null，调用方保留旧值。
      */
     public static Snap parse(byte[] d) {
-        if (d == null || d.length < 4) return null;
-        if ((d[0] & 0xFF) != Protocol.FRAME_HEAD) return null;
+        if (!isStatusFrame(d)) return null;
+
+        // 取一次本地副本，避免解析中途参数被调试页改掉
+        final int offOdo = Protocol.OFF_ODO, offSoc = Protocol.OFF_SOC,
+                offRng = Protocol.OFF_RANGE, offTrip = Protocol.OFF_TRIP,
+                offSpd = Protocol.OFF_SPEED;
+        final double scale = Protocol.SCALE > 0 ? Protocol.SCALE : 10;
+        final boolean be = Protocol.BIG_ENDIAN;
 
         Snap s = new Snap();
         s.time = System.currentTimeMillis();
@@ -47,40 +62,37 @@ public final class TtpParser {
 
         JSONObject j = new JSONObject();
         try {
-            if (Protocol.OFF_ODO >= 0 && d.length > Protocol.OFF_ODO + 1) {
-                s.odo = u16(d, Protocol.OFF_ODO) / (double) Protocol.SCALE;
+            if (offOdo >= 0 && d.length > offOdo + 1) {
+                s.odo = u16(d, offOdo, be) / scale;
                 j.put("odo", s.odo);
             }
-            if (Protocol.OFF_SOC >= 0 && d.length > Protocol.OFF_SOC) {
-                s.soc = d[Protocol.OFF_SOC] & 0xFF;
+            if (offSoc >= 0 && d.length > offSoc) {
+                s.soc = d[offSoc] & 0xFF;
                 j.put("soc", s.soc);
             }
-            if (Protocol.OFF_RANGE >= 0 && d.length > Protocol.OFF_RANGE + 1) {
-                s.range = u16(d, Protocol.OFF_RANGE) / (double) Protocol.SCALE;
+            if (offRng >= 0 && d.length > offRng + 1) {
+                s.range = u16(d, offRng, be) / scale;
                 j.put("range", s.range);
             }
-            if (Protocol.OFF_TRIP >= 0 && d.length > Protocol.OFF_TRIP + 1) {
-                s.trip = u16(d, Protocol.OFF_TRIP) / (double) Protocol.SCALE;
+            if (offTrip >= 0 && d.length > offTrip + 1) {
+                s.trip = u16(d, offTrip, be) / scale;
                 j.put("trip", s.trip);
             }
-            if (Protocol.OFF_SPEED >= 0 && d.length > Protocol.OFF_SPEED + 1) {
-                s.speed = u16(d, Protocol.OFF_SPEED) / (double) Protocol.SCALE;
+            if (offSpd >= 0 && d.length > offSpd + 1) {
+                s.speed = u16(d, offSpd, be) / scale;
                 j.put("speed", s.speed);
             }
             j.put("len", d.length);
         } catch (Exception ignored) {
         }
         s.json = j.toString();
-        s.valid = s.odo > 0 || s.soc > 0 || s.range > 0;
+        // SOC 超过 100 说明偏移/帧结构不对，不当有效数据
+        s.valid = (s.odo > 0 || s.soc > 0 || s.range > 0) && s.soc <= 100;
         return s.valid ? s : null;
     }
 
-    private static int u16(byte[] d, int off) {
-        return ((d[off] & 0xFF) << 8) | (d[off + 1] & 0xFF);
-    }
-
-    private static int u32(byte[] d, int off) {
-        return ((d[off] & 0xFF) << 24) | ((d[off + 1] & 0xFF) << 16)
-                | ((d[off + 2] & 0xFF) << 8) | (d[off + 3] & 0xFF);
+    private static int u16(byte[] d, int off, boolean bigEndian) {
+        int a = d[off] & 0xFF, b = d[off + 1] & 0xFF;
+        return bigEndian ? (a << 8) | b : (b << 8) | a;
     }
 }

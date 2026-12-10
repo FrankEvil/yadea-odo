@@ -175,12 +175,18 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         EditText etSvc = field(box, "服务 UUID", Protocol.SERVICE_UUID);
         EditText etWr = field(box, "写入特征 UUID", Protocol.WRITE_UUID);
         EditText etNt = field(box, "通知特征 UUID", Protocol.NOTIFY_UUID);
+        EditText etCmd = num(box, "指令字节下标（该位应为 8D；留空 = 不校验）", Protocol.OFF_CMD);
         EditText etOdo = num(box, "ODO 偏移（字节）", Protocol.OFF_ODO);
         EditText etSoc = num(box, "SOC 偏移", Protocol.OFF_SOC);
         EditText etRng = num(box, "续航偏移", Protocol.OFF_RANGE);
         EditText etTrip = num(box, "本次里程偏移", Protocol.OFF_TRIP);
         EditText etSpd = num(box, "速度偏移", Protocol.OFF_SPEED);
         EditText etScale = num(box, "缩放倍数（原始值/该数）", Protocol.SCALE);
+        android.widget.CheckBox cbBe = new android.widget.CheckBox(this);
+        cbBe.setText("大端字节序（取消勾选 = 小端）");
+        cbBe.setTextSize(11);
+        cbBe.setChecked(Protocol.BIG_ENDIAN);
+        box.addView(cbBe);
 
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
@@ -190,9 +196,9 @@ public class DebugActivity extends Activity implements LogBus.Sink {
                 .setView(sv)
                 .setPositiveButton("保存", (d, w) -> {
                     Protocol.save(this,
-                            text(etSvc), text(etWr), text(etNt),
+                            text(etSvc), text(etWr), text(etNt), parse(etCmd),
                             parse(etOdo), parse(etSoc), parse(etRng),
-                            parse(etTrip), parse(etSpd), parse(etScale), true);
+                            parse(etTrip), parse(etSpd), parse(etScale), cbBe.isChecked());
                     refreshHeader();
                     LogBus.add("UI", "参数已保存：" + Protocol.status());
                     toast("已保存");

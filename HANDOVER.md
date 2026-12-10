@@ -209,3 +209,33 @@ adb shell am start -n com.yadea.odo/.DebugActivity --ez mock true
 2. 完善 `TtpParser`，把 298 字段尽量解析进 `TtpData`，各页面自动填充。
 3. 实现控制类指令（灯光/驾驶），需要抓雅迪 App 下发指令的格式做对照。
 4. 删除 `MockData.java` 与调试页的 mock 注入入口，二级页 exported 改回 false，出正式版。
+
+---
+
+## 11. MIUI 桌面小部件排查结论（重要，勿重复踩坑）
+
+在小米 14 / HyperOS（Android 17）上，侧载 App 的桌面小部件无法添加，已定位确切原因：
+
+| 途径 | 结果 | 根因 |
+|---|---|---|
+| 桌面小部件面板 | 不列第三方 App | HyperOS 展示层过滤（连商店安装的雅迪自带小部件用户也反馈找不到） |
+| 长按 App 图标「添加小部件」 | 无此选项 | 同上 |
+| requestPinAppWidget | API 返回 true，但确认框闪退 | `com.miui.home.launcher.AddItemActivity` 启动后 `SurfaceFlinger: sf.setBuffer but null`，4ms 崩退 —— **MIUI launcher 自身渲染 bug** |
+
+已排除：不是代码问题（provider 系统层 `dumpsys appwidget` 显示 widgetCategory=1、initialLayout 正常、zombie=false）；不是侧载来源问题（商店安装的雅迪小部件同样不显示）；模拟器 Pixel 桌面能正常添加渲染。
+
+结论：widget 代码正确且可移植（原生安卓可用）。在 HyperOS 上受限于系统策略 + launcher bug，侧载无法上桌面。真机替代方案是通知栏常驻（SyncService 已有通知，可扩展为大字显示里程）。
+
+另注：MIUI 对 adb `input tap` 模拟点击有安全限制，adb 代点按钮常无效，联调时以用户手动操作为准。
+
+---
+
+## 12. 逆向产物索引
+
+完整逆向分析见 `docs/REVERSE_ANALYSIS.md`。产物在 `docs/analysis/`：
+- api_endpoints.txt（103 接口）、ble_fields.txt（TtpInfo 298 字段）、ble_commands.txt（指令）
+- blecontrol.json（BLE 81 类方法签名）、pp.txt + objs.txt + asm_disassembly.zip（Flutter 反编译）
+- AndroidManifest.decoded.xml、res/（strings/layout/colors/styles）、native_libs.txt、sdk_deps.txt
+- raw/libapp.so、libflutter.so（可再分析）
+
+原始 APK：~/Downloads/base.apk（230MB，未入仓库）。

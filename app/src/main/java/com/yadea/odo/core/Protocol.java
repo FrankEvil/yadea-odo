@@ -8,6 +8,8 @@ import android.content.SharedPreferences;
  *
  * 所有会因车机固件变化的值都在这里，并且支持运行时从调试页修改，
  * 联调时不用改代码重新编译。
+ *
+ * 可配置字段会在 BLE 回调线程读、UI 线程写，统一用 volatile 保证可见性。
  */
 public final class Protocol {
 
@@ -32,21 +34,24 @@ public final class Protocol {
     public static final int CMD_STATUS_RESP = 0x8D;
 
     // ==================== 可配置参数 ====================
-    public static String SERVICE_UUID = null;
-    public static String WRITE_UUID = null;
-    public static String NOTIFY_UUID = null;
+    public static volatile String SERVICE_UUID = null;
+    public static volatile String WRITE_UUID = null;
+    public static volatile String NOTIFY_UUID = null;
 
-    public static int OFF_ODO = -1;
-    public static int OFF_SOC = -1;
-    public static int OFF_RANGE = -1;
-    public static int OFF_TRIP = -1;
-    public static int OFF_SPEED = -1;
+    /** 回包中指令字节的下标，用来区分车况包和其他指令回执；-1 表示不校验 */
+    public static volatile int OFF_CMD = 2;
+
+    public static volatile int OFF_ODO = -1;
+    public static volatile int OFF_SOC = -1;
+    public static volatile int OFF_RANGE = -1;
+    public static volatile int OFF_TRIP = -1;
+    public static volatile int OFF_SPEED = -1;
 
     /** 原始值除以该数得到 km */
-    public static int SCALE = 10;
+    public static volatile int SCALE = 10;
 
     /** 是否为大端（默认 true） */
-    public static boolean BIG_ENDIAN = true;
+    public static volatile boolean BIG_ENDIAN = true;
 
     // ==================== 持久化 ====================
 
@@ -55,20 +60,23 @@ public final class Protocol {
         SERVICE_UUID = emptyToNull(p.getString("svc", null));
         WRITE_UUID = emptyToNull(p.getString("wr", null));
         NOTIFY_UUID = emptyToNull(p.getString("nt", null));
+        OFF_CMD = p.getInt("o_cmd", 2);
         OFF_ODO = p.getInt("o_odo", -1);
         OFF_SOC = p.getInt("o_soc", -1);
         OFF_RANGE = p.getInt("o_rng", -1);
         OFF_TRIP = p.getInt("o_trip", -1);
         OFF_SPEED = p.getInt("o_spd", -1);
-        SCALE = p.getInt("scale", 10);
+        int sc = p.getInt("scale", 10);
+        SCALE = sc > 0 ? sc : 10;
         BIG_ENDIAN = p.getBoolean("be", true);
     }
 
-    public static void save(Context c, String svc, String wr, String nt,
+    public static void save(Context c, String svc, String wr, String nt, int cmdOff,
                             int odo, int soc, int rng, int trip, int spd,
                             int scale, boolean be) {
         c.getApplicationContext().getSharedPreferences(SP, Context.MODE_PRIVATE).edit()
                 .putString("svc", svc).putString("wr", wr).putString("nt", nt)
+                .putInt("o_cmd", cmdOff)
                 .putInt("o_odo", odo).putInt("o_soc", soc).putInt("o_rng", rng)
                 .putInt("o_trip", trip).putInt("o_spd", spd)
                 .putInt("scale", scale).putBoolean("be", be).apply();
