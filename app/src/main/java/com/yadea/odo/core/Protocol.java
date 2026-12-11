@@ -33,6 +33,32 @@ public final class Protocol {
     public static final int FRAME_HEAD = 0x07;
     public static final int CMD_STATUS_RESP = 0x8D;
 
+    // ==================== 新协议帧（YD 帧，2026-12-11 真车实测） ====================
+    // 帧头是 ASCII 的 "YD"，和上面那套 07 01 xx 的旧帧不是一回事。
+    // 字段位置来自真车回包和仪表读数的对照，证据见 docs/analysis/real_car_frame_20261211.md。
+    // 以后对出更多字段：在这里加一个常量，再到 TtpParser.decodeYd 里读出来。
+    /** 帧头两个字节 */
+    public static final int YD_HEAD0 = 0x59, YD_HEAD1 = 0x44;
+    /** 校验：从第 2 字节起连续 172 字节求和，取低 8 位，放在下标 174 */
+    public static final int YD_CHECK_START = 2, YD_CHECK_LEN = 172, YD_CHECK_POS = 174;
+    /** 帧尾两个字节，ASCII 的 "KJ" */
+    public static final int YD_TAIL0 = 0x4B, YD_TAIL1 = 0x4A;
+    /** 电量：1 字节，单位 % */
+    public static final int YD_OFF_SOC = 9;
+    /** 总里程：3 字节小端，单位 0.1 km */
+    public static final int YD_OFF_ODO = 133;
+    /** 剩余续航：1 字节，单位 km（按 60 对照过，还没有用户确认） */
+    public static final int YD_OFF_RANGE = 136;
+    /** 这一帧的长度：要能读到帧尾 */
+    public static final int YD_LEN = 177;
+    /**
+     * 是否按上面的位置解析 YD 帧。默认关。
+     * 这些位置是拿车主口述的「电量 70 多、里程 3000 左右」对出来的，只吻合过一组读数，没有做对照实验。
+     * 关着的时候 YD 帧只按原始数据返回，不会把没核实的数当成真的存下来。
+     * 等外援的逆向结论回来，或者对照实验确认之后，再改成 true。
+     */
+    public static boolean YD_DECODE_ENABLED = false;
+
     // ==================== 可配置参数 ====================
     public static volatile String SERVICE_UUID = null;
     public static volatile String WRITE_UUID = null;

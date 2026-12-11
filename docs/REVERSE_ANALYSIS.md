@@ -56,6 +56,12 @@ TtpInfo 298 字段（见 analysis/ble_fields.txt）关键：
 另有 PanelInfo(mileage/soc/speed/voltage)、ScooterStatusInfo.TotalMileageData.getTotalMileage():double。
 结论：总里程只在 BLE，云端没有。BLE 类结构 dump 见 blecontrol.json（81 类）。
 
+> ⚠️ 更正（2026-12-10 晚复核，详见 analysis/ble_protocol_findings.md）：
+> 「明文 3 字节 07 01 [码]」只对应 `BleBicycleControlCommands$ClassicCommands`，看名字是旧版指令集；8 条指令的名字对得上，字节值没有出处。
+> 官方 SDK 的主体 `BleBicycleCommandManager` 有帧头 / 指令号 / 长度 / 帧尾、校验（`getCheckResult`）、自增字节和版本字段；
+> 连接流程带鉴权（`isSupportToken` / `isAuthVersion2` / `isSupportHandshake`，令牌由 `NetTokenHelper` 联网获取）。
+> 回包 `TtpInfo` 有 298 个字段，里程、电量、电压是 float。**协议层需要按真车 HCI 抓包重做，不能按本节的 3 字节格式实现。**
+
 ## 7. SDK 与权限
 推送全通道：极光/个推/华为/小米/OPPO/vivo/魅族/荣耀，:pushservice 进程。
 监控 Bugly/RMonitor/MMKV/mars xlog/X5；地图 高德+百度；语音 百度TTS/讯飞；媒体 FFmpeg/ijkplayer/libpag/Glide；支付 支付宝/微信/QQ/微博；分析 易观。

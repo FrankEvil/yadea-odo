@@ -18,9 +18,10 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -29,14 +30,24 @@ import java.util.UUID;
  * GATT 客户端。一次会话：连接 -> 发现服务 -> 订阅 -> 发指令 -> 收包 -> 断开。
  * 不做长连接，也不主动扫描（除绑定流程外），避免与小米车钥匙抢占。
  *
- * 注意：
- * 1. 回调投递到 UI 线程时一律先把 cb 拷到局部变量，避免 fail()/finish() 置空后 NPE。
- * 2. Android GATT 同一时刻只能有一个未完成操作：写 CCCD 后必须等 onDescriptorWrite 再写特征。
+ * 设计要点：
+ * 1. 所有 GATT 回调统一切到主线程处理，状态字段不跨线程。
+ * 2. 投递回调前先把 cb 拷到局部变量，避免 fail()/finish() 置空后 NPE。
+ * 3. GATT 同一时刻只能有一个未完成操作：写 CCCD 后等 onDescriptorWrite 再写指令。
+ * 4. 收到任何回包都算通信成功；解析不出字段时按原始数据返回，不再静默丢弃。
+ * 5. stage 记录当前卡在哪一步，超时/失败时一并报出。
+ * 6. 自动模式下候选服务不止一个时，读车况会逐个试探，谁回包用谁。
  */
 public class BleClient {
 
-    private static final String TAG = "YadeaBle";
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static final String BASE_SUFFIX = "-0000-1000-8000-00805f9b34fb";
+    /** 收到解析不了的回包后，再等这么久收集分包，然后按原始数据返回 */
+    private static final long RAW_WAIT_MS = 1500;
+    /** 车控指令写成功后，等这么久看车有没有回执 */
+    private static final long CMD_WAIT_MS = 1000;
+    /** 逐个服务试探时，两次写入之间隔这么久，给前一个服务留出回包时间 */
+    private static final long PROBE_GAP_MS = 1200;
 
     public interface Callback {
         void onLog(String msg);
@@ -52,12 +63,33 @@ public class BleClient {
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic writeChar, notifyChar;
     private Callback cb;
-    private boolean gotData;
-    /** 订阅完成后要发送的指令（等 onDescriptorWrite 回来再发） */
+
+    /** 会话序号，延迟任务据此判断是否已过期 */
+    private int sid;
+    private byte[] sessionCmd;
+    /** true = 读车况（必须等回包）；false = 车控指令（写成功即可） */
+    private boolean isQuery;
+    /** 订阅完成后要发送的指令 */
     private byte[] pendingCmd;
+    private boolean writeOk, delivered, waitArmed;
+    private int rawCount;
+    private final ByteArrayOutputStream rawBuf = new ByteArrayOutputStream();
+    private final StringBuilder rawHex = new StringBuilder();
+    private volatile String stage = "空闲";
+
+    /**
+     * 自动模式（协议参数没配置）下车上有好几个候选服务时，不赌哪一个：
+     * 把候选的通知特征全部订阅，再逐个往写入特征里发查询，谁回包用谁。
+     * 只在读车况时这样做；车控指令只发往排在第一的候选服务。
+     */
+    private boolean multi;
+    private final List<BluetoothGattCharacteristic> subQueue = new ArrayList<>();
+    private final List<BluetoothGattCharacteristic> probeWrite = new ArrayList<>();
+    private int probeIdx;
 
     public BleClient(Context c) {
         this.ctx = c.getApplicationContext();
+        LogBus.init(ctx);
         BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
         adapter = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
         if (adapter != null) scanner = adapter.getBluetoothLeScanner();
@@ -65,8 +97,10 @@ public class BleClient {
 
     public BluetoothAdapter adapter() { return adapter; }
 
+    /** 当前会话进行到哪一步，超时提示用 */
+    public String stage() { return stage; }
+
     private void log(String s) {
-        Log.d(TAG, s);
         LogBus.add("BLE", s);
         final Callback c = cb;
         if (c != null) ui.post(() -> c.onLog(s));
@@ -129,22 +163,40 @@ public class BleClient {
     // ==================== 已配对候选 ====================
 
     /**
-     * 已配对设备里名字像雅迪车的。
-     * 车机广播名以 YD 开头，用前缀过滤可以避开周围上百个无关设备。
+     * 系统里已配对的全部设备：名字像雅迪车的排在最前面，其余按名字排序。
+     * 绑定车辆只从这里选，不做扫描：车机只和配对过的手机保持连接，
+     * 扫描反而会把附近别人的雅迪车列出来。
      */
+    public List<BluetoothDevice> bondedDevices() {
+        List<BluetoothDevice> all = new ArrayList<>();
+        if (adapter == null) return all;
+        try {
+            all.addAll(adapter.getBondedDevices());
+        } catch (Exception e) { log("读取已配对失败 " + e); }
+        all.sort((a, b) -> {
+            int s = Boolean.compare(looksLikeYadea(a), looksLikeYadea(b));
+            return s != 0 ? s : String.valueOf(safeName(a)).compareToIgnoreCase(String.valueOf(safeName(b)));
+        });
+        return all;
+    }
+
+    /** 已配对设备里名字像雅迪车的（广播名以 YD 开头） */
     public List<BluetoothDevice> bondedCandidates() {
         List<BluetoothDevice> out = new ArrayList<>();
-        if (adapter == null) return out;
-        try {
-            for (BluetoothDevice d : adapter.getBondedDevices()) {
-                String n = null;
-                try { n = d.getName(); } catch (Exception ignored) {}
-                if (n == null) continue;
-                String u = n.toUpperCase(Locale.US);
-                if (u.startsWith("YD") || u.contains("YADEA") || u.contains("雅迪")) out.add(d);
-            }
-        } catch (Exception e) { log("读取已配对失败 " + e); }
+        for (BluetoothDevice d : bondedDevices()) if (looksLikeYadea(d)) out.add(d);
         return out;
+    }
+
+    public static boolean looksLikeYadea(BluetoothDevice d) {
+        String n = safeName(d);
+        if (n == null) return false;
+        String u = n.toUpperCase(Locale.US);
+        return u.startsWith("YD") || u.contains("YADEA") || u.contains("雅迪");
+    }
+
+    /** 设备名；没有权限或读不到时返回 null，不抛异常 */
+    public static String safeName(BluetoothDevice d) {
+        try { return d.getName(); } catch (Exception ignored) { return null; }
     }
 
     /**
@@ -163,11 +215,31 @@ public class BleClient {
 
     // ==================== 一次性会话 ====================
 
-    public void session(String mac, Callback c) {
+    /** 读车况 */
+    public void session(String mac, Callback c) { session(mac, Protocol.CMD_STATUS, c); }
+
+    /** 发任意指令；指令为车况查询时按读车况处理，必须等到回包 */
+    public void session(String mac, byte[] cmd, Callback c) {
         close();
-        this.cb = c;
-        this.gotData = false;
-        this.pendingCmd = null;
+        sid++;
+        cb = c;
+        sessionCmd = cmd != null ? cmd : Protocol.CMD_STATUS;
+        isQuery = Arrays.equals(sessionCmd, Protocol.CMD_STATUS);
+        pendingCmd = null;
+        writeOk = false;
+        delivered = false;
+        waitArmed = false;
+        multi = false;
+        subQueue.clear();
+        probeWrite.clear();
+        probeIdx = 0;
+        rawCount = 0;
+        rawBuf.reset();
+        rawHex.setLength(0);
+        stage = "准备";
+        log("会话 #" + sid + " " + (isQuery ? "读车况" : "车控") + " 指令 " + TtpParser.hex(sessionCmd)
+                + " 协议 " + Protocol.status());
+
         if (adapter == null) { fail("蓝牙不可用"); return; }
         if (!adapter.isEnabled()) { fail("蓝牙未开启"); return; }
         if (mac == null || mac.isEmpty()) { fail("未绑定车辆"); return; }
@@ -176,126 +248,325 @@ public class BleClient {
         if (d == null) { fail("找不到该设备，可能已从系统配对中移除"); return; }
         log("目标 " + d.getAddress() + " bond=" + d.getBondState());
 
+        stage = "连接中";
         log("连接 " + mac);
         try {
-            if (Build.VERSION.SDK_INT >= 23) {
-                gatt = d.connectGatt(ctx, false, gattCb, BluetoothDevice.TRANSPORT_LE);
-            } else {
-                gatt = d.connectGatt(ctx, false, gattCb);
-            }
+            gatt = d.connectGatt(ctx, false, gattCb, BluetoothDevice.TRANSPORT_LE);
             if (gatt == null) fail("connectGatt 返回空");
         } catch (Exception e) { fail("连接异常 " + e.getMessage()); }
     }
 
+    /** 系统回调全部切到主线程，避免与超时/延迟任务并发改状态 */
     private final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
-
-        /** 旧会话残留的回调直接丢弃，避免串到新会话里 */
-        private boolean stale(BluetoothGatt g) {
-            if (g != gatt) {
-                try { g.close(); } catch (Exception ignored) {}
-                return true;
-            }
-            return false;
-        }
-
         @Override
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
-            if (stale(g)) return;
-            log("连接状态 status=" + status + "(" + statusText(status) + ") state="
-                    + (newState == BluetoothProfile.STATE_CONNECTED ? "已连接"
-                    : newState == BluetoothProfile.STATE_DISCONNECTED ? "已断开" : String.valueOf(newState)));
-            if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                try { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH); } catch (Exception ignored) {}
-                if (!g.discoverServices()) fail("发起服务发现失败");
-            } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
-                if (!gotData) fail("连接被断开 status=" + status + "(" + statusText(status) + ")");
-                else finish();
-            }
+            ui.post(() -> onConn(g, status, newState));
         }
 
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int status) {
-            if (stale(g)) return;
-            log("服务发现 status=" + status + "(" + statusText(status) + ")");
-            if (status != BluetoothGatt.GATT_SUCCESS) { fail("服务发现失败 status=" + status); return; }
-            if (Protocol.gattReady()) {
-                BluetoothGattService svc = g.getService(UUID.fromString(Protocol.SERVICE_UUID));
-                if (svc != null) {
-                    writeChar = svc.getCharacteristic(UUID.fromString(Protocol.WRITE_UUID));
-                    notifyChar = svc.getCharacteristic(UUID.fromString(Protocol.NOTIFY_UUID));
-                } else {
-                    log("未找到配置的服务 " + Protocol.SERVICE_UUID);
-                }
-            }
-            if (writeChar == null || notifyChar == null) {
-                // 参数未配置：打印全部服务与特征，供联调取值
-                for (BluetoothGattService s : g.getServices()) {
-                    log("SVC " + s.getUuid());
-                    for (BluetoothGattCharacteristic ch : s.getCharacteristics()) {
-                        int p = ch.getProperties();
-                        String perm = ((p & 0x08) != 0 ? "W" : "-")
-                                + ((p & 0x04) != 0 ? "w" : "-")
-                                + ((p & 0x02) != 0 ? "R" : "-")
-                                + ((p & 0x20) != 0 ? "I" : "-")
-                                + ((p & 0x10) != 0 ? "N" : "-");
-                        log("  CHR " + ch.getUuid() + " [" + perm + "]");
-                        if (writeChar == null && ((p & 0x08) != 0 || (p & 0x04) != 0)) writeChar = ch;
-                        if (notifyChar == null && ((p & 0x10) != 0 || (p & 0x20) != 0)) notifyChar = ch;
-                    }
-                }
-            }
-            if (writeChar == null) { fail("未找到可写特征"); return; }
-            log("选用 写=" + writeChar.getUuid() + " 通知=" + (notifyChar == null ? "无" : notifyChar.getUuid()));
-
-            // 先订阅，等 onDescriptorWrite 回来再发指令；订阅没能发起就直接发
-            if (notifyChar != null && subscribe(g, notifyChar)) {
-                pendingCmd = Protocol.CMD_STATUS;
-            } else {
-                send(Protocol.CMD_STATUS);
-            }
+            ui.post(() -> onServices(g, status));
         }
 
         @Override
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
-            if (stale(g)) return;
-            log("订阅 status=" + status + "(" + statusText(status) + ")");
-            byte[] cmd = pendingCmd;
-            pendingCmd = null;
-            if (cmd != null) send(cmd);
+            ui.post(() -> onDescWrite(g, status));
         }
 
         @Override
         public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
-            if (stale(g)) return;
-            log("写入 status=" + status + "(" + statusText(status) + ")");
+            ui.post(() -> onCharWrite(g, status));
         }
 
-        /** Android 13+ 走这个重载，不调用 super，避免与旧重载重复处理 */
+        /** Android 13+ */
         @Override
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value) {
-            if (stale(g)) return;
-            handleNotify(value);
+            final byte[] v = value == null ? new byte[0] : value.clone();
+            final String from = "…" + tail4(c.getUuid());
+            ui.post(() -> onNotify(g, v, from));
         }
 
-        /** Android 12 及以下 */
+        /** Android 12 及以下。13+ 系统会两个重载都调，这里跳过避免重复处理 */
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
-            if (stale(g)) return;
-            handleNotify(c.getValue());
+            if (Build.VERSION.SDK_INT >= 33) return;
+            byte[] raw = c.getValue();
+            final byte[] v = raw == null ? new byte[0] : raw.clone();
+            final String from = "…" + tail4(c.getUuid());
+            ui.post(() -> onNotify(g, v, from));
         }
     };
 
-    private void handleNotify(byte[] v) {
-        log("回包 " + TtpParser.hex(v));
-        TtpParser.Snap s = TtpParser.parse(v);
-        if (s != null) {
-            gotData = true;
-            final Callback c = cb;
-            if (c != null) ui.post(() -> c.onData(s));
-            finish();
+    /** 旧会话残留的回调直接丢弃，避免串到新会话里 */
+    private boolean stale(BluetoothGatt g) {
+        if (g == gatt && g != null) return false;
+        try { if (g != null) g.close(); } catch (Exception ignored) {}
+        return true;
+    }
+
+    private void onConn(BluetoothGatt g, int status, int newState) {
+        if (stale(g)) return;
+        log("连接状态 status=" + status + "(" + statusText(status) + ") state="
+                + (newState == BluetoothProfile.STATE_CONNECTED ? "已连接"
+                : newState == BluetoothProfile.STATE_DISCONNECTED ? "已断开" : String.valueOf(newState)));
+        if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+            stage = "发现服务";
+            try { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH); } catch (Exception ignored) {}
+            if (!g.discoverServices()) fail("发起服务发现失败");
+            return;
+        }
+        // 断开或出错：已经收到的回包先交付
+        if (rawCount > 0 && !delivered) deliverRaw();
+        if (delivered || (!isQuery && writeOk)) finish();
+        else fail("连接断开（卡在：" + stage + "）status=" + status + "(" + statusText(status) + ")");
+    }
+
+    private void onServices(BluetoothGatt g, int status) {
+        if (stale(g)) return;
+        log("服务发现 status=" + status + "(" + statusText(status) + ")");
+        if (status != BluetoothGatt.GATT_SUCCESS) { fail("服务发现失败 status=" + status); return; }
+        dumpServices(g);
+
+        writeChar = null;
+        notifyChar = null;
+        if (Protocol.gattReady()) {
+            try {
+                BluetoothGattService svc = g.getService(UUID.fromString(Protocol.SERVICE_UUID));
+                if (svc != null) {
+                    writeChar = svc.getCharacteristic(UUID.fromString(Protocol.WRITE_UUID));
+                    notifyChar = svc.getCharacteristic(UUID.fromString(Protocol.NOTIFY_UUID));
+                }
+            } catch (Exception e) { log("配置的 UUID 格式有误 " + e.getMessage()); }
+            if (writeChar == null || notifyChar == null) {
+                log("配置的服务/特征在车上不存在，改为自动选择");
+                writeChar = null;
+                notifyChar = null;
+            }
+        }
+        if (writeChar == null) autoPick(g);
+        if (writeChar == null) { fail("未找到可写特征"); return; }
+        log("选用 服务=" + writeChar.getService().getUuid() + " 写=" + writeChar.getUuid()
+                + " 通知=" + (notifyChar == null ? "无" : notifyChar.getUuid()));
+        if (notifyChar == null && isQuery) log("警告：没有可通知特征，车况回包收不到");
+
+        if (multi) {
+            // 候选不止一个：先把所有候选的通知特征订阅上，再逐个试探
+            stage = "订阅中";
+            subscribeNext();
+        } else if (notifyChar != null && subscribe(g, notifyChar)) {
+            stage = "订阅中";
+            pendingCmd = sessionCmd;
+        } else {
+            send(sessionCmd);
         }
     }
+
+    /** 依次订阅候选的通知特征。GATT 一次只能做一个操作，每个都要等 onDescriptorWrite 回来再订阅下一个 */
+    private void subscribeNext() {
+        while (!subQueue.isEmpty()) {
+            if (subscribe(gatt, subQueue.remove(0))) return;       // 已发起，等回调
+        }
+        startProbes();
+    }
+
+    private void startProbes() {
+        if (probeWrite.isEmpty()) { fail("没有可写的特征"); return; }
+        probeIdx = 0;
+        log("候选服务有 " + probeWrite.size() + " 个，开始逐个试探");
+        sendProbe();
+    }
+
+    private void sendProbe() {
+        writeChar = probeWrite.get(probeIdx);
+        stage = "试探第 " + (probeIdx + 1) + " 个服务";
+        log("试探 " + (probeIdx + 1) + "/" + probeWrite.size() + "：服务 "
+                + writeChar.getService().getUuid() + " 写特征 " + writeChar.getUuid());
+        send(Protocol.CMD_STATUS);
+    }
+
+    private void nextProbe() {
+        if (probeIdx + 1 < probeWrite.size()) {
+            probeIdx++;
+            sendProbe();
+        } else {
+            log(probeWrite.size() + " 个服务都写入成功，但都没有回包");
+            stage = "等待回包";
+            armWait(RAW_WAIT_MS);
+        }
+    }
+
+    private void onDescWrite(BluetoothGatt g, int status) {
+        if (stale(g)) return;
+        log("订阅 status=" + status + "(" + statusText(status) + ")");
+        if (status != BluetoothGatt.GATT_SUCCESS) log("订阅未成功，车机可能要求先配对/加密，仍尝试发送指令");
+        if (multi) {
+            subscribeNext();
+            return;
+        }
+        byte[] cmd = pendingCmd;
+        pendingCmd = null;
+        if (cmd != null) send(cmd);
+    }
+
+    private void onCharWrite(BluetoothGatt g, int status) {
+        if (stale(g)) return;
+        log("写入 status=" + status + "(" + statusText(status) + ")");
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            fail("指令写入失败 status=" + status + "(" + statusText(status) + ")");
+            return;
+        }
+        writeOk = true;
+        if (multi) {
+            final int my = sid;
+            // 等一等看这个服务回不回包，不回再试下一个
+            ui.postDelayed(() -> {
+                if (my != sid || cb == null || delivered || rawCount > 0) return;
+                nextProbe();
+            }, PROBE_GAP_MS);
+            return;
+        }
+        if (isQuery) {
+            stage = "等待回包";
+        } else {
+            stage = "等待回执";
+            armWait(CMD_WAIT_MS);
+        }
+    }
+
+    private void onNotify(BluetoothGatt g, byte[] v, String from) {
+        if (stale(g)) return;
+        if (delivered) { log("回包(已交付后) " + TtpParser.hex(v)); return; }
+        rawCount++;
+        log("回包 #" + rawCount + " 来自特征 " + from + " len=" + v.length + "  " + TtpParser.hex(v));
+        rawBuf.write(v, 0, v.length);
+        if (rawHex.length() > 0) rawHex.append(" | ");
+        rawHex.append(TtpParser.hex(v));
+
+        TtpParser.Snap s = TtpParser.parse(v);
+        // 车况包可能被拆成多个通知，单包解析不了时试试拼接后的整包
+        if (s == null && rawCount > 1) s = TtpParser.parse(rawBuf.toByteArray());
+        if (s != null) {
+            log(String.format(Locale.US, "解析成功 odo=%.1f soc=%.0f rng=%.1f", s.odo, s.soc, s.range));
+            deliver(s);
+            finish();
+            return;
+        }
+        stage = "收集回包";
+        armWait(RAW_WAIT_MS);
+    }
+
+    /** 延迟收尾：期间收到的包一起按原始数据交付 */
+    private void armWait(long ms) {
+        if (waitArmed) return;
+        waitArmed = true;
+        final int my = sid;
+        ui.postDelayed(() -> {
+            if (my != sid || cb == null) return;
+            if (rawCount > 0 && !delivered) deliverRaw();
+            finish();
+        }, ms);
+    }
+
+    private void deliver(TtpParser.Snap s) {
+        delivered = true;
+        final Callback c = cb;
+        if (c != null) ui.post(() -> c.onData(s));
+    }
+
+    private void deliverRaw() {
+        log("未解析出字段（偏移未配置或帧格式不符），按原始数据返回，共 " + rawCount + " 包");
+        deliver(TtpParser.raw(rawBuf.toByteArray(), rawHex.toString(), rawCount));
+    }
+
+    // ==================== 特征选择 ====================
+
+    private void dumpServices(BluetoothGatt g) {
+        for (BluetoothGattService s : g.getServices()) {
+            log("SVC " + s.getUuid() + " 评分 " + svcScore(s.getUuid()));
+            for (BluetoothGattCharacteristic ch : s.getCharacteristics()) {
+                int p = ch.getProperties();
+                String perm = ((p & 0x08) != 0 ? "W" : "-")
+                        + ((p & 0x04) != 0 ? "w" : "-")
+                        + ((p & 0x02) != 0 ? "R" : "-")
+                        + ((p & 0x20) != 0 ? "I" : "-")
+                        + ((p & 0x10) != 0 ? "N" : "-");
+                log("  CHR " + ch.getUuid() + " [" + perm + "]");
+            }
+        }
+    }
+
+    /**
+     * 自动选择（协议参数没配置时）：只在认识的车辆数据服务里挑，评分高的排在前面，评分相同保持服务表里的顺序。
+     * 读车况且有好几个候选时，不赌哪一个，改成全部订阅后逐个试探（见 multi）。
+     */
+    private void autoPick(BluetoothGatt g) {
+        List<BluetoothGattService> picked = new ArrayList<>();
+        List<Integer> scores = new ArrayList<>();
+        for (BluetoothGattService s : g.getServices()) {
+            int sc = svcScore(s.getUuid());
+            if (sc < BleUuid.MIN_AUTO_PICK) continue;      // 不认识的服务不碰，可能是固件升级通道
+            if (pickChar(s, true) == null) continue;
+            if (pickChar(s, false) != null) sc += 20;
+            int i = 0;
+            while (i < picked.size() && scores.get(i) >= sc) i++;
+            picked.add(i, s);
+            scores.add(i, sc);
+        }
+        if (picked.isEmpty()) { fail("车上有服务，但没有认识的车辆数据服务。不往未知服务里写（可能是固件升级通道），请在调试页手动配置服务 UUID"); return; }
+        BluetoothGattService best = picked.get(0);
+        writeChar = pickChar(best, true);
+        notifyChar = pickChar(best, false);
+        if (notifyChar == null) {
+            // 通知特征可能放在另一个认识的厂商服务里
+            for (BluetoothGattService s : g.getServices()) {
+                if (svcScore(s.getUuid()) < BleUuid.MIN_AUTO_PICK) continue;
+                BluetoothGattCharacteristic c = pickChar(s, false);
+                if (c != null) { notifyChar = c; break; }
+            }
+        }
+        log("自动选择 服务 " + best.getUuid() + " 评分 " + scores.get(0) + "，候选共 " + picked.size() + " 个");
+        if (isQuery && picked.size() > 1) {
+            for (BluetoothGattService s : picked) {
+                BluetoothGattCharacteristic n = pickChar(s, false);
+                if (n != null) subQueue.add(n);
+                probeWrite.add(pickChar(s, true));
+            }
+            multi = true;
+        }
+    }
+
+    /**
+     * 特征的短标识，日志里用它标明回包来自哪个特征。
+     * 蓝牙基址 UUID（0000xxxx-…-00805f9b34fb）取 xxxx 那一段（如 FFE1）；
+     * 其它 UUID 取开头 8 位（如 BEF8E7E1、BEF8E820），因为它们的末尾几位往往相同，分不出来。
+     */
+    private static String tail4(UUID u) {
+        String s = u.toString().toLowerCase(Locale.US);
+        return (s.startsWith("0000") && s.endsWith(BASE_SUFFIX) ? s.substring(4, 8) : s.substring(0, 8))
+                .toUpperCase(Locale.US);
+    }
+
+    private static BluetoothGattCharacteristic pickChar(BluetoothGattService s, boolean write) {
+        BluetoothGattCharacteristic best = null;
+        int bestScore = -1;
+        for (BluetoothGattCharacteristic ch : s.getCharacteristics()) {
+            int sc = BleUuid.charScore(ch.getUuid(), ch.getProperties(), write);
+            if (sc <= 0 || sc <= bestScore) continue;
+            bestScore = sc;
+            best = ch;
+        }
+        return best;
+    }
+
+    private static boolean canWrite(int p) { return BleUuid.canWrite(p); }
+
+    private static boolean canNotify(int p) { return BleUuid.canNotify(p); }
+
+    /** 挑选规则都在 BleUuid 里（纯 Java，可在电脑上测试） */
+    static int svcScore(UUID u) { return BleUuid.serviceScore(u); }
+
+    // ==================== 底层操作 ====================
 
     /** @return 是否成功发起了 CCCD 写入（成功才会有 onDescriptorWrite 回调） */
     @SuppressWarnings("deprecation")
@@ -322,23 +593,27 @@ public class BleClient {
     }
 
     @SuppressWarnings("deprecation")
-    public void send(byte[] cmd) {
-        if (gatt == null || writeChar == null) return;
-        log("发送 " + TtpParser.hex(cmd));
+    private void send(byte[] cmd) {
+        if (gatt == null || writeChar == null) { fail("发送时连接已失效"); return; }
+        stage = "发送指令";
         // 只支持无应答写的特征必须用 NO_RESPONSE，否则会被栈拒绝
         int type = (writeChar.getProperties() & 0x08) != 0
                 ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                 : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+        log("发送 " + TtpParser.hex(cmd) + (type == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE ? "（无应答写）" : ""));
+        boolean ok;
         try {
             if (Build.VERSION.SDK_INT >= 33) {
                 int r = gatt.writeCharacteristic(writeChar, cmd, type);
-                if (r != BluetoothStatusCodes.SUCCESS) log("发送未发起 code=" + r);
+                ok = r == BluetoothStatusCodes.SUCCESS;
+                if (!ok) log("发送未发起 code=" + r);
             } else {
                 writeChar.setWriteType(type);
                 writeChar.setValue(cmd);
-                if (!gatt.writeCharacteristic(writeChar)) log("发送未发起");
+                ok = gatt.writeCharacteristic(writeChar);
             }
-        } catch (Exception e) { log("发送失败 " + e); }
+        } catch (Exception e) { log("发送异常 " + e); ok = false; }
+        if (!ok) fail("指令未能发出");
     }
 
     private void fail(String reason) {
@@ -350,6 +625,7 @@ public class BleClient {
     }
 
     private void finish() {
+        stage = "完成";
         close();
         final Callback c = cb;
         cb = null;
@@ -365,6 +641,9 @@ public class BleClient {
         }
         writeChar = null;
         notifyChar = null;
+        multi = false;
+        subQueue.clear();
+        probeWrite.clear();
     }
 
     /** 释放回调，避免泄漏 */

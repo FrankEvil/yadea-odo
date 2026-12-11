@@ -6,6 +6,8 @@ import android.os.Looper;
 
 import com.yadea.odo.data.OdoDb;
 import com.yadea.odo.data.OdoStore;
+import com.yadea.odo.data.TtpData;
+import com.yadea.odo.data.TtpStore;
 import com.yadea.odo.widget.OdoWidget;
 
 /**
@@ -14,6 +16,8 @@ import com.yadea.odo.widget.OdoWidget;
 public class SyncManager {
 
     private static final long TIMEOUT_MS = 12000;
+    private static final long CMD_TIMEOUT_MS = 10000;
+    private static final String RAW_SP = "yadea_raw";
 
     public interface Result {
         void onResult(boolean ok, String msg, TtpParser.Snap snap);
@@ -33,27 +37,40 @@ public class SyncManager {
 
     public boolean busy() { return busy; }
 
-    public void sync(Context ctx, Result out) {
-        if (busy) { if (out != null) out.onResult(false, "上一次同步未完成", null); return; }
+    /** 读车况 */
+    public void sync(Context ctx, Result out) { run(ctx, Protocol.CMD_STATUS, true, out); }
+
+    /** 单条指令下发（寻车/座垫/开机等），按传入的指令发送 */
+    public void command(Context ctx, byte[] cmd, Result out) { run(ctx, cmd, false, out); }
+
+    private void run(Context ctx, byte[] cmd, boolean isSync, Result out) {
+        if (busy) {
+            if (out != null) out.onResult(false, isSync ? "上一次同步未完成" : "正在同步，稍后再试", null);
+            return;
+        }
         String mac = OdoStore.mac(ctx);
         if (mac.isEmpty()) { if (out != null) out.onResult(false, "未绑定车辆", null); return; }
 
         busy = true;
-        OdoStore.setState(ctx, "同步中");
-        OdoWidget.refresh(ctx);
+        if (isSync) {
+            OdoStore.setState(ctx, "同步中");
+            OdoWidget.refresh(ctx);
+        }
 
-        client = new BleClient(ctx);
+        final BleClient c = new BleClient(ctx);
+        client = c;
         final boolean[] settled = {false};
 
         timeout = () -> {
             if (settled[0]) return;
             settled[0] = true;
-            if (client != null) client.abort();
-            finish(ctx, out, false, "超时，请确认车辆在附近", null);
+            String st = c.stage();
+            c.abort();
+            done(ctx, out, isSync, false, "超时（卡在：" + st + "），请确认车辆在附近且未被其它 App 占用", null);
         };
-        ui.postDelayed(timeout, TIMEOUT_MS);
+        ui.postDelayed(timeout, isSync ? TIMEOUT_MS : CMD_TIMEOUT_MS);
 
-        client.session(mac, new BleClient.Callback() {
+        c.session(mac, cmd, new BleClient.Callback() {
             @Override public void onLog(String msg) { }
 
             @Override
@@ -62,7 +79,9 @@ public class SyncManager {
                 settled[0] = true;
                 clearTimeout();
                 save(ctx, s);
-                finish(ctx, out, true, "同步成功", s);
+                String msg = s.valid ? (isSync ? "同步成功" : "已执行")
+                        : "已收到车辆回包，但字段未解析（原始数据见调试页）";
+                done(ctx, out, isSync, true, msg, s);
             }
 
             @Override
@@ -70,15 +89,26 @@ public class SyncManager {
                 if (settled[0]) return;
                 settled[0] = true;
                 clearTimeout();
-                finish(ctx, out, false, reason, null);
+                done(ctx, out, isSync, false, reason, null);
             }
 
             @Override
-            public void onDone() { }
+            public void onDone() {
+                // 读车况一定先有 onData；走到这里说明是车控指令写成功但车没有回执
+                if (settled[0]) return;
+                settled[0] = true;
+                clearTimeout();
+                done(ctx, out, isSync, !isSync, isSync ? "连接结束但未收到回包" : "已执行", null);
+            }
         });
     }
 
     private void save(Context ctx, TtpParser.Snap s) {
+        ctx.getApplicationContext().getSharedPreferences(RAW_SP, Context.MODE_PRIVATE).edit()
+                .putString("raw", s.raw).putLong("time", s.time).putBoolean("parsed", s.valid).apply();
+        OdoStore.resetFail(ctx);
+        // 解析不出字段的包不写历史，避免里程 0 污染统计
+        if (!s.valid) return;
         OdoStore.Snap st = new OdoStore.Snap();
         st.odo = s.odo;
         st.soc = s.soc;
@@ -89,62 +119,35 @@ public class SyncManager {
         st.valid = true;
         OdoStore.save(ctx, st);
         OdoDb.get(ctx).insert(s.odo, s.soc, s.range, s.trip, s.speed, s.time, s.raw, s.json);
-        OdoStore.resetFail(ctx);
+        // 二级页读的是这份全量数据，同步后用真实值覆盖，没解析出来的字段显示 --
+        TtpData d = new TtpData();
+        d.ts(s.time);
+        d.putNum("odo", s.odo, 1);
+        d.putNum("soc", s.soc, 0);
+        d.putNum("range", s.range, 1);
+        d.putNum("trip", s.trip, 1);
+        d.putNum("speed", s.speed, 0);
+        TtpStore.save(ctx, d);
     }
 
-    private void finish(Context ctx, Result out, boolean ok, String msg, TtpParser.Snap s) {
+    /** 最近一次收到的原始回包 hex，联调填偏移用 */
+    public static String lastRaw(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(RAW_SP, Context.MODE_PRIVATE).getString("raw", "");
+    }
+
+    private void done(Context ctx, Result out, boolean isSync, boolean ok, String msg, TtpParser.Snap s) {
         busy = false;
-        if (!ok) OdoStore.bumpFail(ctx);
-        OdoStore.setState(ctx, ok ? "已连接" : "未连接");
-        OdoWidget.refresh(ctx);
+        client = null;
+        if (isSync) {
+            if (!ok) OdoStore.bumpFail(ctx);
+            OdoStore.setState(ctx, ok ? "已连接" : "未连接");
+            OdoWidget.refresh(ctx);
+        }
+        LogBus.add("SYNC", (ok ? "成功：" : "失败：") + msg);
         if (out != null) out.onResult(ok, msg, s);
     }
 
     private void clearTimeout() {
         if (timeout != null) { ui.removeCallbacks(timeout); timeout = null; }
-    }
-
-    /** 单条指令下发（不读数据） */
-    public void command(Context ctx, byte[] cmd, Result out) {
-        if (busy) { if (out != null) out.onResult(false, "正在同步，稍后再试", null); return; }
-        String mac = OdoStore.mac(ctx);
-        if (mac.isEmpty()) { if (out != null) out.onResult(false, "未绑定车辆", null); return; }
-
-        busy = true;
-        client = new BleClient(ctx);
-        final boolean[] settled = {false};
-
-        timeout = () -> {
-            if (settled[0]) return;
-            settled[0] = true;
-            if (client != null) client.abort();
-            busy = false;
-            if (out != null) out.onResult(false, "超时", null);
-        };
-        ui.postDelayed(timeout, 8000);
-
-        client.session(mac, new BleClient.Callback() {
-            @Override public void onLog(String msg) { }
-
-            @Override public void onData(TtpParser.Snap s) {
-                if (settled[0]) return;
-                settled[0] = true;
-                clearTimeout();
-                save(ctx, s);
-                busy = false;
-                if (out != null) out.onResult(true, "已执行", s);
-            }
-
-            @Override
-            public void onFail(String reason) {
-                if (settled[0]) return;
-                settled[0] = true;
-                clearTimeout();
-                busy = false;
-                if (out != null) out.onResult(false, reason, null);
-            }
-
-            @Override public void onDone() { }
-        });
     }
 }

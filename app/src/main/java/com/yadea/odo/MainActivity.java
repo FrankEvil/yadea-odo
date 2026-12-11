@@ -121,45 +121,37 @@ public class MainActivity extends Activity {
 
     // ==================== 绑定车辆 ====================
 
+    /**
+     * 绑定车辆：只在系统「已配对设备」里选，不扫描。
+     * 车机只和配对过的手机保持连接，没配对的即使连上也会在几秒内被车机断开；
+     * 而且附近可能有别人的雅迪车，扫描会把它们也列出来。
+     */
     private void askBind() {
-        new AlertDialog.Builder(this)
-                .setTitle("绑定车辆")
-                .setMessage("需要先绑定一次车辆，之后才能读取车况。\n\n扫描时会短暂使用蓝牙，不影响小米车钥匙。")
-                .setPositiveButton("开始扫描", (d, w) -> scanAndBind())
-                .setNegativeButton("稍后", null)
-                .show();
+        List<BluetoothDevice> all = new BleClient(this).bondedDevices();
+        List<BluetoothDevice> yadea = new ArrayList<>();
+        for (BluetoothDevice d : all) if (BleClient.looksLikeYadea(d)) yadea.add(d);
+        com.yadea.odo.core.LogBus.add("UI", "绑定候选：已配对 " + all.size() + " 台，其中名字像雅迪的 " + yadea.size() + " 台");
+
+        if (all.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("还没有已配对设备")
+                    .setMessage("请先在手机的蓝牙设置里和车机配对（或先用雅迪官方 App、小米车钥匙连接一次），配对后再回来选车。")
+                    .setPositiveButton("去蓝牙设置", (d, w) -> openBtSettings())
+                    .setNegativeButton("取消", null)
+                    .show();
+        } else if (!yadea.isEmpty()) {
+            showDevices(yadea, null);
+        } else {
+            showDevices(all, "已配对设备里没有名字以 YD 开头的。下面是全部已配对设备，请选你的车。");
+        }
     }
 
-    /**
-     * 绑定流程：先看系统配对表里有没有雅迪车（名字 YD 开头）。
-     * 只有一个就直接绑，多个让用户选，没有才去扫描。
-     */
-    private void scanAndBind() {
-        BleClient c = new BleClient(this);
-
-        java.util.List<BluetoothDevice> bonded = c.bondedCandidates();
-        if (!bonded.isEmpty()) {
-            // 即使只有一个候选也让用户确认，避免绑错车
-            showDevices(bonded);
-            return;
+    private void openBtSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        } catch (Exception e) {
+            toast("打不开蓝牙设置");
         }
-
-        Toast.makeText(this, "正在扫描附近设备…", Toast.LENGTH_SHORT).show();
-        c.scan(list -> {
-            java.util.List<BluetoothDevice> filtered = new java.util.ArrayList<>();
-            for (BluetoothDevice d : list) {
-                String n;
-                try { n = d.getName(); } catch (Exception e) { n = null; }
-                if (n == null) continue;
-                String u = n.toUpperCase(java.util.Locale.US);
-                if (u.startsWith("YD") || u.contains("YADEA") || u.contains("雅迪")) filtered.add(d);
-            }
-            if (filtered.isEmpty()) {
-                runOnUiThread(() -> toast("没找到名字以 YD 开头的设备。请先把车机与手机配对，或靠近车辆重试。"));
-                return;
-            }
-            runOnUiThread(() -> showDevices(filtered));
-        }, 12000);
     }
 
     private void bind(BluetoothDevice d) {
@@ -172,18 +164,18 @@ public class MainActivity extends Activity {
         doSync();
     }
 
-    private void showDevices(List<BluetoothDevice> list) {
+    private void showDevices(List<BluetoothDevice> list, String message) {
         String[] items = new String[list.size()];
         for (int i = 0; i < list.size(); i++) {
             BluetoothDevice d = list.get(i);
-            String n;
-            try { n = d.getName(); } catch (Exception e) { n = "?"; }
-            items[i] = d.getAddress() + "  " + n;
+            String n = BleClient.safeName(d);
+            items[i] = d.getAddress() + "  " + (n == null ? "（没有名字）" : n);
         }
         new AlertDialog.Builder(this)
-                .setTitle("选择你的车")
+                .setTitle("选择你的车（已配对设备）")
+                .setMessage(message)
                 .setItems(items, (dlg, which) -> bind(list.get(which)))
-                .setNegativeButton("取消", null)
+                .setNegativeButton("稍后", null)
                 .show();
     }
 
@@ -220,7 +212,8 @@ public class MainActivity extends Activity {
         tvSub.setText(OdoStore.mac(this).isEmpty() ? "未绑定" : OdoStore.mac(this));
 
         boolean connected = "已连接".equals(OdoStore.state(this));
-        tvState.setText(connected ? "● 已连接" : "● 未连接");
+        tvState.setText(OdoStore.mac(this).isEmpty() ? "● 点这里绑定车辆"
+                : connected ? "● 已连接" : "● 未连接");
         tvState.setBackgroundResource(connected ? R.drawable.pill_ok : R.drawable.pill_bg);
         tvState.setTextColor(getColor(connected ? R.color.ok : R.color.brand));
 

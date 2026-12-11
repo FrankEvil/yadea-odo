@@ -79,7 +79,7 @@ public class SyncService extends Service {
         updateNotification("同步中…");
         SyncManager.get().sync(this, (ok, msg, snap) -> {
             if (ok) {
-                updateNotification("上次同步 " + hhmm() + " · 电量 " + (int) snap.soc + "%");
+                updateNotification("上次同步 " + hhmm() + " · 电量 " + (snap.valid ? (int) snap.soc + "%" : "未解析"));
             } else {
                 updateNotification("同步失败：" + msg);
             }

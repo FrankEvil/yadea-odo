@@ -16,7 +16,7 @@ $BT/aapt2 compile --dir $M/res -o $OUT/res.zip
 echo "== aapt2 link =="
 $BT/aapt2 link -o $OUT/base.apk \
   -I $AJ --manifest $M/AndroidManifest.xml -R $OUT/res.zip \
-  --java $OUT/gen --min-sdk-version 26 --target-sdk-version 34 --auto-add-overlay
+  --java $OUT/gen --min-sdk-version 26 --target-sdk-version 34 --auto-add-overlay --debug-mode
 
 echo "== javac =="
 rm -rf $OUT/classes && mkdir -p $OUT/classes

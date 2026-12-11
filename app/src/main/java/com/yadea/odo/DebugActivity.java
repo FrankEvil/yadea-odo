@@ -2,7 +2,12 @@ package com.yadea.odo;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -44,6 +49,15 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         dbgScroll = findViewById(R.id.dbgScroll);
 
         Protocol.load(this);
+        LogBus.init(this);
+
+        // 调试页显示期间保持屏幕常亮，联调时不会因为熄屏中断。
+        // 另外尝试在拉起时点亮屏幕：在小米 14 上实测点不亮（息屏时系统会冻结本 App），自动化测试前仍需先亮屏。
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         findViewById(R.id.btnScanAll).setOnClickListener(v -> scanAll());
         findViewById(R.id.btnConnect).setOnClickListener(v -> connectTarget());
@@ -62,10 +76,20 @@ public class DebugActivity extends Activity implements LogBus.Sink {
 
         LogBus.add("UI", "调试页启动");
         LogBus.add("UI", "协议 " + Protocol.status());
+        LogBus.add("UI", "日志文件 " + LogBus.filePath());
+        String lastRaw = SyncManager.lastRaw(this);
+        if (!lastRaw.isEmpty()) LogBus.add("UI", "上次原始回包 " + lastRaw);
 
         // adb 启动时带 --ez mock true 可直接注入演示数据，免点击
         if (getIntent() != null && getIntent().getBooleanExtra("mock", false)) {
             fillMock();
+        }
+
+        // 自动联调：adb shell run-as com.yadea.odo am start -n com.yadea.odo/.DebugActivity --es auto YD-SIM [--ez parse true]
+        String auto = getIntent() == null ? null : getIntent().getStringExtra("auto");
+        if (auto != null && !auto.isEmpty()) {
+            boolean parse = getIntent().getBooleanExtra("parse", false);
+            dbgScroll.postDelayed(() -> autoTest(auto, parse), 500);
         }
     }
 
@@ -147,7 +171,9 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         LogBus.add("UI", "发起连接 " + mac);
         SyncManager.get().sync(this, (ok, msg, snap) -> runOnUiThread(() -> {
             LogBus.add("UI", "结果 " + (ok ? "成功" : "失败") + "：" + msg);
-            if (ok && snap != null) {
+            if (ok && snap != null && !snap.valid) {
+                LogBus.add("UI", "原始回包 " + snap.raw);
+            } else if (ok && snap != null) {
                 LogBus.add("UI", String.format(Locale.US,
                         "解析 odo=%.1f soc=%.0f rng=%.0f trip=%.1f spd=%.0f",
                         snap.odo, snap.soc, snap.range, snap.trip, snap.speed));
@@ -162,6 +188,78 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         LogBus.add("UI", "发送车况查询 07 01 0D");
         SyncManager.get().command(this, Protocol.CMD_STATUS, (ok, msg, snap) ->
                 runOnUiThread(() -> LogBus.add("UI", "车况结果 " + (ok ? "成功" : msg))));
+    }
+
+    // ==================== 自动联调（配合 Mac 模拟车） ====================
+
+    /**
+     * 按广播名扫描设备，找到后绑定并发起一次同步。
+     * parse=true 时写入模拟器的协议参数（FFE0/FFE1，指令下标 2，ODO 3，SOC 5，续航 6，本次 8，速度 10，缩放 10，大端）；
+     * parse=false 时清空参数，走自动选特征 + 原始数据兜底。
+     */
+    private void autoTest(String name, boolean parse) {
+        LogBus.add("AUTO", "自动联调：扫描 " + name + " parse=" + parse);
+        if (parse) {
+            String b = "-0000-1000-8000-00805f9b34fb";
+            Protocol.save(this, "0000ffe0" + b, "0000ffe1" + b, "0000ffe1" + b,
+                    2, 3, 5, 6, 8, 10, 10, true);
+        } else {
+            Protocol.save(this, "", "", "", 2, -1, -1, -1, -1, -1, 10, true);
+        }
+        LogBus.add("AUTO", "协议 " + Protocol.status());
+        BluetoothAdapter a = new BleClient(this).adapter();
+        final BluetoothLeScanner sc = a == null || !a.isEnabled() ? null : a.getBluetoothLeScanner();
+        if (sc == null) { LogBus.add("AUTO", "蓝牙不可用"); return; }
+        final boolean[] hit = {false};
+        final int[] total = {0};
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        final ScanCallback scb = new ScanCallback() {
+            @Override
+            public void onScanResult(int t, ScanResult r) {
+                if (hit[0]) return;
+                total[0]++;
+                android.bluetooth.le.ScanRecord rec = r.getScanRecord();
+                String n = rec != null ? rec.getDeviceName() : null;
+                if (n == null) { try { n = r.getDevice().getName(); } catch (Exception ignored) {} }
+                boolean vendor = false;
+                if (rec != null && rec.getServiceUuids() != null) {
+                    for (android.os.ParcelUuid u : rec.getServiceUuids()) {
+                        if (u.getUuid().toString().toLowerCase(Locale.US).startsWith("0000ffe0")) vendor = true;
+                    }
+                }
+                String addr = r.getDevice().getAddress();
+                if (seen.add(addr) && seen.size() <= 60 && (n != null || vendor || (rec != null && rec.getServiceUuids() != null && !rec.getServiceUuids().isEmpty()))) {
+                    LogBus.add("AUTO", "扫到 " + addr + " name=" + n + " rssi=" + r.getRssi() + (vendor ? " [车机服务]" : "") + " svc=" + (rec == null ? null : rec.getServiceUuids()));
+                }
+                // macOS 不使用自定义广播名（会广播截断的电脑名），所以带 FFE0 服务即视为命中。只精确匹配模拟器用的 FFE0，不按名字前缀或 E781 前缀匹配，避免连到附近别人的雅迪车
+                boolean match = name.equals(n) || vendor;
+                if (!match) return;
+                hit[0] = true;
+                try { sc.stopScan(this); } catch (Exception ignored) {}
+                final BluetoothDevice d = r.getDevice();
+                final int rssi = r.getRssi();
+                runOnUiThread(() -> {
+                    LogBus.add("AUTO", "找到 " + d.getAddress() + " rssi=" + rssi);
+                    OdoStore.setMac(DebugActivity.this, d.getAddress());
+                    OdoStore.setName(DebugActivity.this, name);
+                    refreshHeader();
+                    connectTarget();
+                });
+            }
+
+            @Override
+            public void onScanFailed(int e) { LogBus.add("AUTO", "扫描失败 code=" + e); }
+        };
+        try {
+            sc.startScan(java.util.Collections.singletonList(new android.bluetooth.le.ScanFilter.Builder().setServiceUuid(android.os.ParcelUuid.fromString("0000ffe0-0000-1000-8000-00805f9b34fb")).build()), new ScanSettings.Builder()
+                    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scb);
+        } catch (Exception e) { LogBus.add("AUTO", "扫描失败 " + e); return; }
+        dbgScroll.postDelayed(() -> {
+            if (hit[0]) return;
+            hit[0] = true;
+            try { sc.stopScan(scb); } catch (Exception ignored) {}
+            LogBus.add("AUTO", "15 秒内没扫到 " + name + "（共收到 " + total[0] + " 条广播，" + seen.size() + " 个设备）");
+        }, 15000);
     }
 
     // ==================== 参数配置 ====================
@@ -257,8 +355,11 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         s.valid = true;
         com.yadea.odo.data.OdoStore.save(this, s);
         com.yadea.odo.data.OdoStore.setState(this, "已连接");
-        com.yadea.odo.data.OdoStore.setMac(this, "C1:33:64:07:24:4E");
-        com.yadea.odo.data.OdoStore.setName(this, "YD6407244E");
+        // 已绑定真车时不覆盖地址，否则之后的连接都会连到这个假地址上
+        if (com.yadea.odo.data.OdoStore.mac(this).isEmpty()) {
+            com.yadea.odo.data.OdoStore.setMac(this, "C1:33:64:07:24:4E");
+            com.yadea.odo.data.OdoStore.setName(this, "YD6407244E");
+        }
 
         // 造历史：今天两条（算出今日里程）+ 过去 10 天各一条
         com.yadea.odo.data.OdoDb db = com.yadea.odo.data.OdoDb.get(this);
