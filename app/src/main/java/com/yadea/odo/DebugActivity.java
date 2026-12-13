@@ -91,6 +91,67 @@ public class DebugActivity extends Activity implements LogBus.Sink {
             boolean parse = getIntent().getBooleanExtra("parse", false);
             dbgScroll.postDelayed(() -> autoTest(auto, parse), 500);
         }
+
+        // 车辆信息读取测试（不改绑定、不存数据）：--es info YD-SIM
+        String infoTest = getIntent() == null ? null : getIntent().getStringExtra("info");
+        if (infoTest != null && !infoTest.isEmpty()) {
+            dbgScroll.postDelayed(() -> infoTest(infoTest), 500);
+        }
+    }
+
+    /**
+     * 车辆信息读取测试：连模拟车，读设备信息服务，把读到的每一项打进日志。
+     * 只连带 FFE0 服务的设备（模拟器专用，真车用的是别的服务），不改绑定，也不往历史和车辆信息里存东西。
+     * 用法：adb shell am start -n com.yadea.odo/.DebugActivity --es info YD-SIM
+     */
+    private void infoTest(String name) {
+        LogBus.add("INFO", "车辆信息测试：扫描带 FFE0 服务的模拟车");
+        BluetoothAdapter a = new BleClient(this).adapter();
+        final BluetoothLeScanner sc = a == null || !a.isEnabled() ? null : a.getBluetoothLeScanner();
+        if (sc == null) { LogBus.add("INFO", "INFO-RESULT 蓝牙不可用"); return; }
+        final boolean[] hit = {false};
+        final ScanCallback scb = new ScanCallback() {
+            @Override
+            public void onScanResult(int t, ScanResult r) {
+                if (hit[0]) return;
+                hit[0] = true;
+                try { sc.stopScan(this); } catch (Exception ignored) {}
+                final BluetoothDevice d = r.getDevice();
+                final int rssi = r.getRssi();
+                runOnUiThread(() -> {
+                    LogBus.add("INFO", "找到 " + d.getAddress() + " rssi=" + rssi + "，连接并读取");
+                    BleClient c = new BleClient(DebugActivity.this);
+                    c.wantInfo(true);
+                    c.session(d.getAddress(), new BleClient.Callback() {
+                        @Override public void onLog(String msg) { LogBus.add("INFO", msg); }
+                        @Override public void onData(TtpParser.Snap s) {
+                            LogBus.add("INFO", "INFO-RESULT 收到车况包 valid=" + s.valid + " odo=" + s.odo + " soc=" + s.soc);
+                        }
+                        @Override public void onFail(String reason) { LogBus.add("INFO", "INFO-RESULT 失败：" + reason); }
+                        @Override public void onDone() { LogBus.add("INFO", "INFO-RESULT 结束"); }
+                        @Override public void onInfo(int uuid, String value) {
+                            LogBus.add("INFO", "INFO-RESULT 车辆信息 " + com.yadea.odo.core.DeviceInfoCodec.name(uuid)
+                                    + "(" + String.format(Locale.US, "%04X", uuid) + ") = " + value);
+                        }
+                        @Override public void onInfoDone() { LogBus.add("INFO", "INFO-RESULT 车辆信息读取阶段结束"); }
+                    });
+                });
+            }
+
+            @Override
+            public void onScanFailed(int e) { LogBus.add("INFO", "INFO-RESULT 扫描失败 code=" + e); }
+        };
+        try {
+            sc.startScan(java.util.Collections.singletonList(new android.bluetooth.le.ScanFilter.Builder()
+                            .setServiceUuid(android.os.ParcelUuid.fromString("0000ffe0-0000-1000-8000-00805f9b34fb")).build()),
+                    new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scb);
+        } catch (Exception e) { LogBus.add("INFO", "INFO-RESULT 扫描失败 " + e); return; }
+        dbgScroll.postDelayed(() -> {
+            if (hit[0]) return;
+            hit[0] = true;
+            try { sc.stopScan(scb); } catch (Exception ignored) {}
+            LogBus.add("INFO", "INFO-RESULT 15 秒内没扫到模拟车");
+        }, 15000);
     }
 
     @Override

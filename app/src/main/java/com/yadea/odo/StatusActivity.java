@@ -3,6 +3,8 @@ package com.yadea.odo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.yadea.odo.core.DeviceInfoCodec;
+import com.yadea.odo.data.DeviceInfo;
 import com.yadea.odo.data.TtpData;
 import com.yadea.odo.ui.BasePage;
 import com.yadea.odo.ui.RowBuilder;
@@ -14,6 +16,26 @@ public class StatusActivity extends BasePage {
 
     @Override
     protected void build(RowBuilder rb, TtpData data) {
+        // 车辆信息：来自车上标准的设备信息服务，是真实数据。下面各段还没有数据来源，显示 --
+        rb.section("车辆信息");
+        rb.card();
+        info(rb, "型号", DeviceInfoCodec.MODEL);
+        info(rb, "序列号", DeviceInfoCodec.SERIAL);
+        info(rb, "固件版本", DeviceInfoCodec.FIRMWARE);
+        info(rb, "硬件版本", DeviceInfoCodec.HARDWARE);
+        info(rb, "软件版本", DeviceInfoCodec.SOFTWARE);
+        info(rb, "厂商", DeviceInfoCodec.MANUFACTURER);
+        // 这三项多数车没有，读到才显示
+        for (int id : new int[]{DeviceInfoCodec.SYSTEM_ID, DeviceInfoCodec.REGULATORY, DeviceInfoCodec.PNP}) {
+            String v = DeviceInfo.get(this, id);
+            if (!v.isEmpty()) rb.row(DeviceInfoCodec.name(id), v);
+        }
+        boolean has = DeviceInfo.hasData(this);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US);
+        rb.row(has ? "重新读取" : "在车旁点这里读取",
+                has ? "上次读取 " + f.format(new java.util.Date(DeviceInfo.time(this))) : "›",
+                getColor(com.yadea.odo.R.color.brand), v -> refreshInfo());
+
         rb.section("车身");
         rb.card();
         rb.row("驻车状态", data.get("parking", "--"));
@@ -44,6 +66,25 @@ public class StatusActivity extends BasePage {
         rb.row("蜂窝", data.get("gsmStatus", "--"));
         rb.row("WiFi", data.get("wifiStatus", "--"));
         rb.row("IoT 模块", data.get("iotStatus", "未配备"));
+    }
+
+    /** 车辆信息的一项。没读到过显示 -- */
+    private void info(RowBuilder rb, String label, int uuid) {
+        String v = DeviceInfo.get(this, uuid);
+        rb.row(label, v.isEmpty() ? "--" : v);
+    }
+
+    /** 重新读一次车辆信息。要连一次车，所以人得在车旁 */
+    private void refreshInfo() {
+        if (com.yadea.odo.core.SyncManager.get().busy()) { toast("正在同步，稍后再点"); return; }
+        DeviceInfo.clear(this);
+        toast("正在读取，请在车旁等几秒");
+        com.yadea.odo.core.SyncManager.get().sync(this, (ok, msg, snap) -> runOnUiThread(() -> {
+            toast(ok ? (DeviceInfo.hasData(this) ? "车辆信息已读取" : "连上了，但车上没有可读的车辆信息")
+                    : "没读到：" + msg);
+            rebuildPage();
+            refreshBadge();
+        }));
     }
 
     private boolean connected() {

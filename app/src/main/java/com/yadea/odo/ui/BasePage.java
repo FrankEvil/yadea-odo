@@ -44,6 +44,14 @@ public abstract class BasePage extends Activity {
         refreshBadge();
     }
 
+    /** 数据变了之后重新生成页面内容。名字不叫 rebuild，因为「记录」「我的」两页各有自己的 rebuild */
+    protected void rebuildPage() {
+        content.removeAllViews();
+        data = TtpStore.read(this);
+        rb = new RowBuilder(this, content);
+        build(rb, data);
+    }
+
     protected void refreshBadge() {
         boolean conn = "已连接".equals(OdoStore.state(this));
         tvBadge.setText(conn ? "● 已连接" : "● 未连接");

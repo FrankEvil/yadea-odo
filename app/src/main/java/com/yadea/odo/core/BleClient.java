@@ -48,12 +48,20 @@ public class BleClient {
     private static final long CMD_WAIT_MS = 1000;
     /** 逐个服务试探时，两次写入之间隔这么久，给前一个服务留出回包时间 */
     private static final long PROBE_GAP_MS = 1200;
+    /** 读车辆信息整体最多等这么久，超时就跳过去继续读车况，不让它拖垮一次同步 */
+    private static final long INFO_TIMEOUT_MS = 4000;
+    /** 蓝牙标准的「设备信息」服务，车型、序列号、版本都在里面 */
+    private static final UUID DEVICE_INFO_SVC = UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb");
 
     public interface Callback {
         void onLog(String msg);
         void onData(TtpParser.Snap snap);
         void onFail(String reason);
         void onDone();
+        /** 读到一项车辆信息。只有会话前调用过 wantInfo(true) 才会回调 */
+        default void onInfo(int uuid, String value) { }
+        /** 车辆信息读完了（读完、车上没有、或者超时都算），之后不会再有 onInfo */
+        default void onInfoDone() { }
     }
 
     private final Context ctx;
@@ -88,6 +96,15 @@ public class BleClient {
     private final List<BluetoothGattCharacteristic> subQueue = new ArrayList<>();
     private final List<BluetoothGattCharacteristic> probeWrite = new ArrayList<>();
     private int probeIdx;
+
+    /**
+     * 这次会话要不要顺带读车辆信息（型号、序列号、版本）。默认不读。
+     * 读完的结果通过 Callback.onInfo 一项一项交回去，这里不存。读不到或超时都不影响后面读车况。
+     */
+    private boolean wantInfo;
+    private final List<BluetoothGattCharacteristic> infoQueue = new ArrayList<>();
+    private int infoIdx, infoCount;
+    private boolean infoPending, infoAwaiting;
 
     public BleClient(Context c) {
         this.ctx = c.getApplicationContext();
@@ -217,6 +234,9 @@ public class BleClient {
 
     // ==================== 一次性会话 ====================
 
+    /** 这次会话要不要顺带读车辆信息。要在 session() 之前调用 */
+    public void wantInfo(boolean v) { wantInfo = v; }
+
     /** 读车况 */
     public void session(String mac, Callback c) { session(mac, Protocol.CMD_STATUS, c); }
 
@@ -235,6 +255,11 @@ public class BleClient {
         subQueue.clear();
         probeWrite.clear();
         probeIdx = 0;
+        infoQueue.clear();
+        infoIdx = 0;
+        infoCount = 0;
+        infoPending = false;
+        infoAwaiting = false;
         rawCount = 0;
         lastSnap = null;
         rawBuf.reset();
@@ -299,6 +324,24 @@ public class BleClient {
             final String from = "…" + tail4(c.getUuid());
             ui.post(() -> onNotify(g, v, from));
         }
+
+        /** Android 13+ */
+        @Override
+        public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value, int status) {
+            final byte[] v = value == null ? new byte[0] : value.clone();
+            ui.post(() -> onCharRead(g, c, v, status));
+        }
+
+        /** Android 12 及以下。13+ 系统只会调上面那个重载，和通知的处理方式一样 */
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
+            if (Build.VERSION.SDK_INT >= 33) return;
+            byte[] raw = null;
+            try { raw = c.getValue(); } catch (Exception ignored) {}
+            final byte[] v = raw == null ? new byte[0] : raw.clone();
+            ui.post(() -> onCharRead(g, c, v, status));
+        }
     };
 
     /** 旧会话残留的回调直接丢弃，避免串到新会话里 */
@@ -331,6 +374,105 @@ public class BleClient {
         if (status != BluetoothGatt.GATT_SUCCESS) { fail("服务发现失败 status=" + status); return; }
         dumpServices(g);
 
+        // 要读车辆信息时先读，读完再往下走。GATT 同一时刻只能有一个操作，不能和订阅、发指令交叉。
+        if (wantInfo && startInfo(g)) return;
+        afterServices(g);
+    }
+
+    /**
+     * 读车上的「设备信息」服务。返回 true 表示已经开始读，读完（或超时）会自己接着走后面的步骤。
+     * 车上没有这个服务、或者里面没有可读的特征时返回 false。读不到不影响后面读车况。
+     */
+    private boolean startInfo(BluetoothGatt g) {
+        infoQueue.clear();
+        BluetoothGattService svc = null;
+        try { svc = g.getService(DEVICE_INFO_SVC); } catch (Exception ignored) {}
+        if (svc != null) {
+            for (int id : DeviceInfoCodec.ORDER) {
+                try {
+                    BluetoothGattCharacteristic ch = svc.getCharacteristic(UUID.fromString(DeviceInfoCodec.uuid(id)));
+                    if (ch != null && (ch.getProperties() & BluetoothGattCharacteristic.PROPERTY_READ) != 0) {
+                        infoQueue.add(ch);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+        if (infoQueue.isEmpty()) {
+            log("车上没有可读的车辆信息（设备信息服务" + (svc == null ? "不存在" : "里没有可读的特征") + "）");
+            infoDone();
+            return false;
+        }
+        log("读取车辆信息，共 " + infoQueue.size() + " 项");
+        stage = "读取车辆信息";
+        infoIdx = 0;
+        infoCount = 0;
+        infoPending = true;
+        final int my = sid;
+        ui.postDelayed(() -> {
+            if (my != sid || !infoPending || cb == null || gatt == null) return;
+            log("读取车辆信息超时，不等了，继续读车况");
+            infoPending = false;
+            infoDone();
+            afterServices(gatt);
+        }, INFO_TIMEOUT_MS);
+        readNextInfo();
+        return true;
+    }
+
+    /** 一项一项地读，每读完一项再读下一项 */
+    private void readNextInfo() {
+        if (!infoPending || gatt == null) return;
+        if (infoIdx >= infoQueue.size()) {
+            infoPending = false;
+            log("车辆信息读完，读到 " + infoCount + " 项");
+            infoDone();
+            afterServices(gatt);
+            return;
+        }
+        boolean ok;
+        try { ok = gatt.readCharacteristic(infoQueue.get(infoIdx)); } catch (Exception e) { ok = false; }
+        if (!ok) {
+            log("读 " + DeviceInfoCodec.name(shortId(infoQueue.get(infoIdx))) + " 没能发起，跳过");
+            infoIdx++;
+            readNextInfo();
+            return;
+        }
+        infoAwaiting = true;
+    }
+
+    private void onCharRead(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v, int status) {
+        if (stale(g)) return;
+        if (!infoPending || !infoAwaiting) return;
+        infoAwaiting = false;
+        int id = shortId(c);
+        String text = status == BluetoothGatt.GATT_SUCCESS ? DeviceInfoCodec.format(id, v) : "";
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            log("读 " + DeviceInfoCodec.name(id) + " 失败 status=" + status + "(" + statusText(status) + ")");
+        } else if (text.isEmpty()) {
+            log("读 " + DeviceInfoCodec.name(id) + "：空值");
+        } else {
+            infoCount++;
+            log("车辆信息 " + DeviceInfoCodec.name(id) + " = " + text);
+            final Callback c0 = cb;
+            if (c0 != null) c0.onInfo(id, text);
+        }
+        infoIdx++;
+        readNextInfo();
+    }
+
+    private void infoDone() {
+        final Callback c0 = cb;
+        if (c0 != null) c0.onInfoDone();
+    }
+
+    /** 特征的 16 位编号（如 2A26）。不是蓝牙基址 UUID 时返回 -1 */
+    private static int shortId(BluetoothGattCharacteristic c) {
+        String s = BleUuid.short16(c.getUuid());
+        return s == null ? -1 : Integer.parseInt(s, 16);
+    }
+
+    /** 选写入和通知特征、订阅、发指令 */
+    private void afterServices(BluetoothGatt g) {
         writeChar = null;
         notifyChar = null;
         if (Protocol.gattReady()) {

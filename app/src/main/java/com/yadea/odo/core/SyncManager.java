@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.yadea.odo.data.DeviceInfo;
 import com.yadea.odo.data.OdoDb;
 import com.yadea.odo.data.OdoStore;
 import com.yadea.odo.data.TtpData;
@@ -59,7 +60,10 @@ public class SyncManager {
             OdoWidget.refresh(ctx);
         }
 
+        // 车辆信息（型号、序列号、版本）很少变，从没读过或者超过一个月才顺带读一次
+        final boolean withInfo = isSync && DeviceInfo.shouldRead(ctx);
         final BleClient c = new BleClient(ctx);
+        if (withInfo) c.wantInfo(true);
         client = c;
         final boolean[] settled = {false};
 
@@ -74,6 +78,13 @@ public class SyncManager {
 
         c.session(mac, cmd, new BleClient.Callback() {
             @Override public void onLog(String msg) { }
+
+            @Override
+            public void onInfo(int uuid, String value) { DeviceInfo.put(ctx, uuid, value); }
+
+            // 读过一次就记下时间，一个月内不再读。只有真的连上车、走完了这一步才会回调
+            @Override
+            public void onInfoDone() { DeviceInfo.markRead(ctx); }
 
             @Override
             public void onData(TtpParser.Snap s) {

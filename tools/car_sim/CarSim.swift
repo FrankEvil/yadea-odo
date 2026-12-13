@@ -69,6 +69,9 @@ final class Sim: NSObject, CBPeripheralManagerDelegate {
             s2.characteristics = [ch2]
             services.append(s2)
         }
+        // 说明：真车上还有蓝牙标准的「设备信息」服务（0x180A），App 会从里面读型号、序列号、版本。
+        // 这里没法模拟：macOS 不允许外设发布这个服务（添加时报「The specified UUID is not allowed」），
+        // 所以 App 读车辆信息这一步只能在真车上验证。
         p.removeAllServices()
         for x in services { p.add(x) }
     }
