@@ -73,6 +73,13 @@ public final class OdoStore {
     public static void bumpFail(Context c) { sp(c).edit().putInt("fail", failCount(c) + 1).apply(); }
     public static void resetFail(Context c) { sp(c).edit().putInt("fail", 0).apply(); }
 
+    // ---- 最近一次同步的结果（首页用它说明现在显示的数据是不是最新的）----
+    public static long lastSyncTime(Context c) { return sp(c).getLong("last_sync", 0L); }
+    public static boolean lastSyncOk(Context c) { return sp(c).getBoolean("last_ok", true); }
+    public static void setLastSync(Context c, boolean ok) {
+        sp(c).edit().putLong("last_sync", System.currentTimeMillis()).putBoolean("last_ok", ok).apply();
+    }
+
     // ---- 状态文案 ----
     public static String state(Context c) { return sp(c).getString("state", "未连接"); }
     public static void setState(Context c, String v) { sp(c).edit().putString("state", v).apply(); }

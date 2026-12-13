@@ -73,6 +73,8 @@ public class BleClient {
     private byte[] pendingCmd;
     private boolean writeOk, delivered, waitArmed;
     private int rawCount;
+    /** 最近一包解析成功的结果。车在部分状态下发的包不带电量，所以先留着的包，等后面带电量的 */
+    private TtpParser.Snap lastSnap;
     private final ByteArrayOutputStream rawBuf = new ByteArrayOutputStream();
     private final StringBuilder rawHex = new StringBuilder();
     private volatile String stage = "空闲";
@@ -234,6 +236,7 @@ public class BleClient {
         probeWrite.clear();
         probeIdx = 0;
         rawCount = 0;
+        lastSnap = null;
         rawBuf.reset();
         rawHex.setLength(0);
         stage = "准备";
@@ -317,7 +320,7 @@ public class BleClient {
             return;
         }
         // 断开或出错：已经收到的回包先交付
-        if (rawCount > 0 && !delivered) deliverRaw();
+        if (rawCount > 0 && !delivered) deliverWhatWeHave();
         if (delivered || (!isQuery && writeOk)) finish();
         else fail("连接断开（卡在：" + stage + "）status=" + status + "(" + statusText(status) + ")");
     }
@@ -447,25 +450,40 @@ public class BleClient {
         // 车况包可能被拆成多个通知，单包解析不了时试试拼接后的整包
         if (s == null && rawCount > 1) s = TtpParser.parse(rawBuf.toByteArray());
         if (s != null) {
-            log(String.format(Locale.US, "解析成功 odo=%.1f soc=%.0f rng=%.1f", s.odo, s.soc, s.range));
-            deliver(s);
-            finish();
-            return;
+            lastSnap = s;
+            if (s.socKnown()) {
+                log(String.format(Locale.US, "解析成功 odo=%.1f soc=%.0f trip=%.1f", s.odo, s.soc, s.trip));
+                deliver(s);
+                finish();
+                return;
+            }
+            // 车在部分状态下发的包不带电量（下标 87 是 FF），再等一等后面的包
+            log(String.format(Locale.US, "解析成功 odo=%.1f trip=%.1f，这一包没带电量，等后面的包", s.odo, s.trip));
         }
         stage = "收集回包";
         armWait(RAW_WAIT_MS);
     }
 
-    /** 延迟收尾：期间收到的包一起按原始数据交付 */
+    /** 延迟收尾：期间收到的包一起交付 */
     private void armWait(long ms) {
         if (waitArmed) return;
         waitArmed = true;
         final int my = sid;
         ui.postDelayed(() -> {
             if (my != sid || cb == null) return;
-            if (rawCount > 0 && !delivered) deliverRaw();
+            if (rawCount > 0 && !delivered) deliverWhatWeHave();
             finish();
         }, ms);
+    }
+
+    /** 手上有什么就交付什么：解析成功的包优先，否则按原始数据交付 */
+    private void deliverWhatWeHave() {
+        if (lastSnap != null) {
+            log("等到最后也没有带电量的包，按已有的包返回");
+            deliver(lastSnap);
+        } else {
+            deliverRaw();
+        }
     }
 
     private void deliver(TtpParser.Snap s) {

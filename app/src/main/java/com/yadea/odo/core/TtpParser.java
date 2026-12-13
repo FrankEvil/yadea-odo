@@ -15,6 +15,9 @@ import java.util.Locale;
  */
 public final class TtpParser {
 
+    /** 这一帧没带的字段：电量、续航、车速都可能没有。显示成「--」，不能当成 0。 */
+    public static final double UNKNOWN = -1;
+
     public static final class Snap {
         public double odo;
         public double soc;
@@ -25,6 +28,10 @@ public final class TtpParser {
         public boolean valid;
         public String raw;
         public String json;
+
+        public boolean socKnown() { return soc != UNKNOWN; }
+        public boolean rangeKnown() { return range != UNKNOWN; }
+        public boolean speedKnown() { return speed != UNKNOWN; }
     }
 
     private TtpParser() {}
@@ -34,6 +41,17 @@ public final class TtpParser {
         StringBuilder sb = new StringBuilder();
         for (byte b : d) sb.append(String.format(Locale.US, "%02X ", b));
         return sb.toString().trim();
+    }
+
+    /** 把 "59 44 2A" 这样的十六进制文本还原成字节。遇到认不出的内容就停在那里。 */
+    public static byte[] unhex(String s) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        if (s == null) return out.toByteArray();
+        for (String p : s.trim().split("\\s+")) {
+            if (p.length() != 2) break;
+            try { out.write(Integer.parseInt(p, 16)); } catch (Exception e) { break; }
+        }
+        return out.toByteArray();
     }
 
     // ==================== YD 帧 ====================
@@ -60,19 +78,28 @@ public final class TtpParser {
     public static boolean decodeYd(byte[] d, Snap s) {
         if (!isYdFrame(d)) return false;
         if (d.length < Protocol.YD_LEN) return false;
-        int soc = d[Protocol.YD_OFF_SOC] & 0xFF;
-        int odo = (d[Protocol.YD_OFF_ODO] & 0xFF)
-                | (d[Protocol.YD_OFF_ODO + 1] & 0xFF) << 8
-                | (d[Protocol.YD_OFF_ODO + 2] & 0xFF) << 16;
-        int range = d[Protocol.YD_OFF_RANGE] & 0xFF;
-        s.soc = soc;
+        int socByte = d[Protocol.YD_OFF_SOC] & 0xFF;
+        long odo = uintLE(d, Protocol.YD_OFF_ODO, Protocol.YD_LEN_ODO);
+        long trip = uintLE(d, Protocol.YD_OFF_TRIP, Protocol.YD_LEN_TRIP);
+        s.soc = socByte == 0xFF ? UNKNOWN : socByte >> Protocol.YD_SOC_SHIFT;
         s.odo = odo / 10.0;
-        s.range = range;
-        s.trip = 0;
-        s.speed = 0;
-        // 数值明显不合理说明字段位置或帧的理解不对，不当有效数据
-        s.valid = soc <= 100 && odo > 0 && odo < 10_000_000 && range <= 255;
+        s.trip = trip / 10.0;
+        // 续航和车速的位置还没找到
+        s.range = UNKNOWN;
+        s.speed = UNKNOWN;
+        // 数值明显不合理说明字段位置或帧的理解不对，不当有效数据。
+        // 总里程是主数据，必须有；电量可以没有。
+        s.valid = odo > 0 && odo < 100_000_000L && trip < 100_000_000L
+                && (!s.socKnown() || s.soc <= 100);
         return true;
+    }
+
+    /** 从 off 起读 len 个字节的无符号小端整数。帧太短时返回 -1。 */
+    private static long uintLE(byte[] d, int off, int len) {
+        if (off < 0 || d.length < off + len) return -1;
+        long v = 0;
+        for (int i = len - 1; i >= 0; i--) v = v << 8 | (d[off + i] & 0xFF);
+        return v;
     }
 
     // ==================== 07 帧（旧格式，按调试页填的偏移读） ====================
@@ -95,13 +122,15 @@ public final class TtpParser {
         JSONObject j = new JSONObject();
         try {
             if (isYdFrame(d)) {
-                if (!Protocol.YD_DECODE_ENABLED) return null;   // 位置还没核实，交给上层按原始数据返回
+                if (!Protocol.YD_DECODE_ENABLED) return null;   // 交给上层按原始数据返回
+                // 校验不对的帧不解析：可能是拆包没拼对，或者传输出错
+                if (!ydChecksumOk(d)) return null;
                 if (!decodeYd(d, s)) return null;
                 j.put("frame", "yd");
-                j.put("checksum", ydChecksumOk(d));
+                j.put("checksum", true);
                 j.put("odo", s.odo);
-                j.put("soc", s.soc);
-                j.put("range", s.range);
+                j.put("trip", s.trip);
+                if (s.socKnown()) j.put("soc", s.soc);
                 j.put("len", d.length);
             } else if (isStatusFrame(d)) {
                 parseLegacy(d, s, j);

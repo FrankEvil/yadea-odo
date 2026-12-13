@@ -57,7 +57,7 @@ def build():
     ext = bytes([0, 0, 0]) + PEER + bytes([1]) + struct.pack('<8H', 0x60, 0x30, 0x18, 0x28, 0, 0xC8, 0, 0)
     chars = (bytes([0x09, 7]) + u16(2) + bytes([0x0C]) + u16(3) + u16(0xFFE1)
              + u16(7) + bytes([0x02]) + u16(8) + u16(0x2A00))
-    noti = bytes([0x18]) + u16(3) + FRAME                                     # 一条通知 = 操作码 + 句柄 + 值
+    noti = bytes([0x1B]) + u16(3) + FRAME                                     # 一条通知 = 操作码 + 句柄 + 值
     conn_ok = bytes([0x0A, 0]) + u16(H) + bytes([0, 0]) + PEER + bytes(12) + struct.pack('<HHH', 0x18, 0, 0xC8) + bytes([0])
     conn_fail = bytes([0x0A, 0x02]) + bytes(29)                               # 发起连接被取消：状态 0x02，句柄 0
     ext_adv = (bytes([0x0D, 1]) + struct.pack('<H', 0x0013) + bytes([0]) + PEER + bytes([1, 0, 0xFF, 0x7F, 0xD8])
@@ -91,7 +91,7 @@ def build():
         (1900000, 1, acl(H, 2, u16(len(noti)) + u16(4) + noti[:10])),         # 长包第一段：L2CAP 头写总长
         (1900500, 1, acl(H, 1, noti[10:])),                                   # 长包后续分片：没有头
         (2000000, 0, att(H, bytes([0x52]) + u16(3) + bytes([0x07, 0x01, 0x03]))),
-        (2100000, 1, att(H, bytes([0x18]) + u16(3) + bytes([0x07, 0x01, 0x83, 0x00]))),
+        (2100000, 1, att(H, bytes([0x1B]) + u16(3) + bytes([0x07, 0x01, 0x83, 0x00]))),
         (2200000, 0, att(H, bytes([0x12]) + u16(8) + bytes([1]))),
         (2210000, 1, att(H, bytes([0x01, 0x12]) + u16(8) + bytes([3]))),
         (3000000, 1, evt(0x05, bytes([0]) + u16(H) + bytes([0x13]))),

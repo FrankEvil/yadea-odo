@@ -9,6 +9,7 @@ import android.widget.RemoteViews;
 
 import com.yadea.odo.MainActivity;
 import com.yadea.odo.R;
+import com.yadea.odo.core.TtpParser;
 import com.yadea.odo.data.OdoDb;
 import com.yadea.odo.data.OdoStore;
 
@@ -62,8 +63,10 @@ public final class OdoWidget {
 
         if (s.valid) {
             v.setTextViewText(R.id.wOdo, String.format(Locale.US, "%.1f", s.odo));
-            v.setTextViewText(R.id.wSoc, (int) s.soc + "%");
-            v.setTextViewText(R.id.wRange, String.format(Locale.US, "%.0fkm", s.range));
+            // 电量这一包没带时沿用上次的值；从来没有过、以及还没读出来的续航，都显示 --
+            v.setTextViewText(R.id.wSoc, s.soc == TtpParser.UNKNOWN ? "--" : (int) s.soc + "%");
+            v.setTextViewText(R.id.wRange, s.range == TtpParser.UNKNOWN ? "--"
+                    : String.format(Locale.US, "%.0fkm", s.range));
             double today = OdoDb.get(c).todayDelta();
             v.setTextViewText(R.id.wDelta, today > 0.05
                     ? String.format(Locale.US, "今日 +%.1f", today) : "");

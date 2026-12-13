@@ -10,6 +10,8 @@ import com.yadea.odo.data.TtpData;
 import com.yadea.odo.data.TtpStore;
 import com.yadea.odo.widget.OdoWidget;
 
+import java.util.Locale;
+
 /**
  * 同步调度：全局只允许一个会话在跑，带超时与结果落库。
  */
@@ -109,24 +111,26 @@ public class SyncManager {
         OdoStore.resetFail(ctx);
         // 解析不出字段的包不写历史，避免里程 0 污染统计
         if (!s.valid) return;
+        // 这一包没带电量时，沿用上次的电量；从来没有过就记成「未知」，不能当成 0
+        OdoStore.Snap prev = OdoStore.read(ctx);
+        double soc = s.socKnown() ? s.soc
+                : (prev.valid && prev.soc != TtpParser.UNKNOWN ? prev.soc : TtpParser.UNKNOWN);
         OdoStore.Snap st = new OdoStore.Snap();
         st.odo = s.odo;
-        st.soc = s.soc;
+        st.soc = soc;
         st.range = s.range;
         st.trip = s.trip;
         st.speed = s.speed;
         st.time = s.time;
         st.valid = true;
         OdoStore.save(ctx, st);
-        OdoDb.get(ctx).insert(s.odo, s.soc, s.range, s.trip, s.speed, s.time, s.raw, s.json);
-        // 二级页读的是这份全量数据，同步后用真实值覆盖，没解析出来的字段显示 --
+        OdoDb.get(ctx).insert(s.odo, soc, s.range, s.trip, s.speed, s.time, s.raw, s.json);
+        // 二级页读的是这份全量数据，同步后用真实值覆盖。没读出来的字段不放进去，页面显示 --
         TtpData d = new TtpData();
         d.ts(s.time);
         d.putNum("odo", s.odo, 1);
-        d.putNum("soc", s.soc, 0);
-        d.putNum("range", s.range, 1);
+        if (soc != TtpParser.UNKNOWN) d.putNum("soc", soc, 0);
         d.putNum("trip", s.trip, 1);
-        d.putNum("speed", s.speed, 0);
         TtpStore.save(ctx, d);
     }
 
@@ -135,11 +139,73 @@ public class SyncManager {
         return ctx.getApplicationContext().getSharedPreferences(RAW_SP, Context.MODE_PRIVATE).getString("raw", "");
     }
 
+    /**
+     * 收到回包但解析不出字段时，App 只存了原始数据。这里用现在的解析规则把它重新读一遍，
+     * 读得出来就当成那次同步的记录存下来。解析规则更新后（比如刚装了新版本），不用重新连车，首页就有数据显示。
+     *
+     * @return true = 补出了一条记录
+     */
+    public boolean reparseStored(Context ctx) {
+        android.content.SharedPreferences p = ctx.getApplicationContext()
+                .getSharedPreferences(RAW_SP, Context.MODE_PRIVATE);
+        String raw = p.getString("raw", "");
+        long time = p.getLong("time", 0L);
+        if (raw.isEmpty() || time <= 0) return false;
+        OdoStore.Snap cur = OdoStore.read(ctx);
+        // 两种情况要补读：这条回包从来没解析过；或者补读过但没读出电量，而那时还没有「到日志里找回电量」这一步
+        boolean never = !p.getBoolean("parsed", false);
+        boolean noSoc = cur.valid && cur.time == time && cur.soc == TtpParser.UNKNOWN;
+        if (!never && !noSoc) return false;
+        // 当时可能连收了几包，优先用带电量的那一包
+        TtpParser.Snap best = null;
+        for (String one : raw.split("\\|")) {
+            TtpParser.Snap s = TtpParser.parse(TtpParser.unhex(one));
+            if (s != null && (best == null || (s.socKnown() && !best.socKnown()))) best = s;
+        }
+        if (best == null) return false;
+        best.time = time;   // 算作当时那一次同步，不是现在
+        // 这一包没带电量时，和实时同步一样沿用更早一包的电量
+        if (!best.socKnown()) best.soc = earlierSocInLog(ctx, best.odo);
+        if (!best.socKnown() && noSoc) return false;
+        LogBus.add("SYNC", String.format(Locale.US,
+                "用现在的解析规则补读了上次的原始回包：总里程 %.1f km，电量 %s，单次里程 %.1f km",
+                best.odo, best.socKnown() ? String.format(Locale.US, "%.0f%%", best.soc) : "--", best.trip));
+        if (!never) OdoDb.get(ctx).deleteAt(time);   // 替换上一次补读出来的同一条记录
+        save(ctx, best);
+        OdoWidget.refresh(ctx);
+        return true;
+    }
+
+    /**
+     * 补读的那一包没带电量时，到 App 自己的日志里找更早收到的车况包，取最近一包带的电量。
+     * 日志里只有从调试页发起、当时没解析出来的那几次同步存了完整的数据包，所以只是尽量找，找不到就算了。
+     */
+    private static double earlierSocInLog(Context ctx, double odo) {
+        try {
+            java.io.File f = new java.io.File(LogBus.filePath());
+            if (!f.isFile() || f.length() > 4L * 1024 * 1024) return TtpParser.UNKNOWN;
+            java.util.List<String> lines = java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            for (int i = lines.size() - 1; i >= 0; i--) {
+                String line = lines.get(i);
+                int at = line.indexOf("原始回包 ");
+                if (at < 0) continue;
+                for (String part : line.substring(at + 5).split("\\|")) {
+                    TtpParser.Snap s = TtpParser.parse(TtpParser.unhex(part));
+                    // 总里程不会倒退，比现在还大的说明不是同一辆车的记录，不采用
+                    if (s != null && s.socKnown() && s.odo <= odo) return s.soc;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return TtpParser.UNKNOWN;
+    }
+
     private void done(Context ctx, Result out, boolean isSync, boolean ok, String msg, TtpParser.Snap s) {
         busy = false;
         client = null;
         if (isSync) {
             if (!ok) OdoStore.bumpFail(ctx);
+            OdoStore.setLastSync(ctx, ok);
             OdoStore.setState(ctx, ok ? "已连接" : "未连接");
             OdoWidget.refresh(ctx);
         }

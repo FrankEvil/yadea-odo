@@ -79,7 +79,9 @@ public class HistoryActivity extends BasePage {
                     if (d > 0.05) delta = String.format(Locale.US, "  +%.1f", d);
                 }
                 rb.row(fmt.format(new Date(r.ts)),
-                        String.format(Locale.US, "%.1f km  %.0f%%%s", r.odo, r.soc, delta));
+                        String.format(Locale.US, "%.1f km  %s%%%s", r.odo,
+                                r.soc == com.yadea.odo.core.TtpParser.UNKNOWN ? "--"
+                                        : String.format(Locale.US, "%.0f", r.soc), delta));
             }
         }
 

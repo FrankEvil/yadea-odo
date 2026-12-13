@@ -35,7 +35,7 @@ public final class Protocol {
 
     // ==================== 新协议帧（YD 帧，2026-12-11 真车实测） ====================
     // 帧头是 ASCII 的 "YD"，和上面那套 07 01 xx 的旧帧不是一回事。
-    // 字段位置来自真车回包和仪表读数的对照，证据见 docs/analysis/real_car_frame_20261211.md。
+    // 字段位置来自真车回包、官方 App 的显示和仪表读数的对照，证据见 docs/analysis/official_app_session_20261213.md。
     // 以后对出更多字段：在这里加一个常量，再到 TtpParser.decodeYd 里读出来。
     /** 帧头两个字节 */
     public static final int YD_HEAD0 = 0x59, YD_HEAD1 = 0x44;
@@ -43,21 +43,30 @@ public final class Protocol {
     public static final int YD_CHECK_START = 2, YD_CHECK_LEN = 172, YD_CHECK_POS = 174;
     /** 帧尾两个字节，ASCII 的 "KJ" */
     public static final int YD_TAIL0 = 0x4B, YD_TAIL1 = 0x4A;
-    /** 电量：1 字节，单位 % */
-    public static final int YD_OFF_SOC = 9;
-    /** 总里程：3 字节小端，单位 0.1 km */
-    public static final int YD_OFF_ODO = 133;
-    /** 剩余续航：1 字节，单位 km（按 60 对照过，还没有用户确认） */
-    public static final int YD_OFF_RANGE = 136;
+    /**
+     * 电量：下标 87 的字节右移 1 位，单位 %。该字节是 FF 表示这一帧没带电量（车在部分状态下会这样）。
+     * 证据：2026-12-13 仪表和官方 App 都显示 62%，数据包里是 7C。
+     */
+    public static final int YD_OFF_SOC = 87, YD_SOC_SHIFT = 1;
+    /**
+     * 总里程：下标 69 起 4 字节小端，单位 0.1 km。
+     * 证据：官方 App「电量与累计里程变化图」的横轴到 2,880 km，同一时刻数据包里是 28797。
+     */
+    public static final int YD_OFF_ODO = 69, YD_LEN_ODO = 4;
+    /**
+     * 单次里程：下标 73 起 4 字节小端，单位 0.1 km。
+     * 证据：2026-12-11 两次会话之间总里程涨了 0.7 km，这个数也从 0 变成 7；之后它自己归过零。
+     */
+    public static final int YD_OFF_TRIP = 73, YD_LEN_TRIP = 4;
+    /** 剩余续航和车速：位置还没找到，按 UNKNOWN 处理 */
+    public static final int YD_OFF_RANGE = -1, YD_OFF_SPEED = -1;
     /** 这一帧的长度：要能读到帧尾 */
     public static final int YD_LEN = 177;
     /**
-     * 是否按上面的位置解析 YD 帧。默认关。
-     * 这些位置是拿车主口述的「电量 70 多、里程 3000 左右」对出来的，只吻合过一组读数，没有做对照实验。
-     * 关着的时候 YD 帧只按原始数据返回，不会把没核实的数当成真的存下来。
-     * 等外援的逆向结论回来，或者对照实验确认之后，再改成 true。
+     * 是否按上面的位置解析 YD 帧。
+     * 位置和读法见 docs/analysis/official_app_session_20261213.md。
      */
-    public static boolean YD_DECODE_ENABLED = false;
+    public static boolean YD_DECODE_ENABLED = true;
 
     // ==================== 可配置参数 ====================
     public static volatile String SERVICE_UUID = null;

@@ -76,6 +76,12 @@ public class MineActivity extends BasePage {
         rb.row("数据来源", "车机 BLE 本地读取", getColor(com.yadea.odo.R.color.text3));
     }
 
+    /** CSV 里的一列：没读出来的值（TtpParser.UNKNOWN）留空，不写成 -1 */
+    private static String csvNum(double v, int decimals) {
+        if (v == com.yadea.odo.core.TtpParser.UNKNOWN) return "";
+        return String.format(java.util.Locale.US, "%." + decimals + "f", v);
+    }
+
     /** 导出全部历史为 CSV，写到应用外部目录后拉起分享 */
     private void exportCsv() {
         java.util.List<com.yadea.odo.data.OdoDb.Row> rows = com.yadea.odo.data.OdoDb.get(this).latest(10000);
@@ -87,10 +93,10 @@ public class MineActivity extends BasePage {
             com.yadea.odo.data.OdoDb.Row r = rows.get(i);
             sb.append(f.format(new java.util.Date(r.ts))).append(',')
               .append(String.format(java.util.Locale.US, "%.1f", r.odo)).append(',')
-              .append(String.format(java.util.Locale.US, "%.0f", r.soc)).append(',')
-              .append(String.format(java.util.Locale.US, "%.0f", r.range)).append(',')
-              .append(String.format(java.util.Locale.US, "%.1f", r.trip)).append(',')
-              .append(String.format(java.util.Locale.US, "%.0f", r.speed)).append('\n');
+              .append(csvNum(r.soc, 0)).append(',')
+              .append(csvNum(r.range, 0)).append(',')
+              .append(csvNum(r.trip, 1)).append(',')
+              .append(csvNum(r.speed, 0)).append('\n');
         }
         try {
             java.io.File dir = getExternalFilesDir(null);

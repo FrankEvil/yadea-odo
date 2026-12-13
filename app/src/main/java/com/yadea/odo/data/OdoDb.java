@@ -60,6 +60,11 @@ public class OdoDb extends SQLiteOpenHelper {
         return getWritableDatabase().insert("snapshot", null, v);
     }
 
+    /** 删掉某一次同步的记录（按时间戳）。补读原始回包、要替换同一次同步之前存下的记录时用。 */
+    public void deleteAt(long ts) {
+        getWritableDatabase().delete("snapshot", "ts = ?", new String[]{String.valueOf(ts)});
+    }
+
     public List<Row> latest(int limit) {
         List<Row> out = new ArrayList<>();
         Cursor c = getReadableDatabase().query("snapshot", null, null, null,

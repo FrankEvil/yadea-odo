@@ -28,7 +28,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private TextView tvName, tvSub, tvState, tvOdo, tvDelta, tvSocRing;
-    private TextView tvTrip, tvRange, tvSpeed, tvRideLine;
+    private TextView tvTrip, tvRange, tvSpeed, tvRideLine, tvSyncTime;
     private TextView tvToday, tvWeek, tvMonth, tvTotal;
     private TextView tvGps, tvBle, tvWifi, tvLocMode, tvLocation;
 
@@ -38,6 +38,10 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         com.yadea.odo.core.Protocol.load(this);
+        // 从 App 一启动就把日志写进文件，不然启动时做的事（比如下面这一步）日志里看不到
+        com.yadea.odo.core.LogBus.init(this);
+        // 解析规则更新后，先把以前存下、当时没解析出来的原始回包补读出来，首页才有数据可显示
+        com.yadea.odo.core.SyncManager.get().reparseStored(this);
 
         tvName = findViewById(R.id.tvName);
         tvSub = findViewById(R.id.tvSub);
@@ -49,6 +53,7 @@ public class MainActivity extends Activity {
         tvRange = findViewById(R.id.tvRange);
         tvSpeed = findViewById(R.id.tvSpeed);
         tvRideLine = findViewById(R.id.tvRideLine);
+        tvSyncTime = findViewById(R.id.tvSyncTime);
         tvToday = findViewById(R.id.tvToday);
         tvWeek = findViewById(R.id.tvWeek);
         tvMonth = findViewById(R.id.tvMonth);
@@ -203,6 +208,22 @@ public class MainActivity extends Activity {
 
     // ==================== 渲染 ====================
 
+    /**
+     * 「最近同步」这一行。同步失败时页面保留上一次同步到的数据，所以要写明这些数据是哪一次的，
+     * 以及之后有没有同步失败过。
+     */
+    private String syncTimeText(OdoStore.Snap s) {
+        boolean laterFailed = OdoStore.lastSyncTime(this) > s.time && !OdoStore.lastSyncOk(this);
+        String tail = laterFailed ? "，之后的同步没成功" : "";
+        if (!s.valid || s.time <= 0) return "还没同步到数据" + tail;
+        long day = OdoDb.todayStart();
+        java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.US);
+        String t = s.time >= day ? "今天 " + hm.format(new java.util.Date(s.time))
+                : s.time >= day - 86400000L ? "昨天 " + hm.format(new java.util.Date(s.time))
+                : new java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(new java.util.Date(s.time));
+        return "最近同步 " + t + tail;
+    }
+
     private void render() {
         OdoStore.Snap s = OdoStore.read(this);
         OdoDb db = OdoDb.get(this);
@@ -221,20 +242,22 @@ public class MainActivity extends Activity {
 
         if (ttp.has("odo")) {
             tvOdo.setText(ttp.get("odo"));
-            tvSocRing.setText(ttp.get("soc") + "%");
-            tvTrip.setText(ttp.get("trip"));
-            tvRange.setText(ttp.get("range"));
-            tvSpeed.setText(ttp.get("speed"));
+            String soc = ttp.get("soc");
+            tvSocRing.setText("--".equals(soc) ? soc : soc + "%");
+            tvTrip.setText(ttp.get("trip", "--"));
+            tvRange.setText(ttp.get("range", "--"));
+            tvSpeed.setText(ttp.get("speed", "--"));
             tvRideLine.setText("本次骑行 " + ttp.get("rideMinutes", "--") + " 分钟 · 消耗 "
                     + ttp.get("calorie", "--") + " kcal");
             tvGps.setText(ttp.get("gpsStatus", "--"));
             tvWifi.setText(ttp.get("wifiStatus", "--"));
         } else if (s.valid) {
             tvOdo.setText(String.format(Locale.US, "%.1f", s.odo));
-            tvSocRing.setText((int) s.soc + "%");
+            tvSocRing.setText(s.soc == com.yadea.odo.core.TtpParser.UNKNOWN ? "--" : (int) s.soc + "%");
             tvTrip.setText(String.format(Locale.US, "%.1f", s.trip));
-            tvRange.setText(String.format(Locale.US, "%.0f", s.range));
-            tvSpeed.setText(String.format(Locale.US, "%.0f", s.speed));
+            // 续航和车速的位置还没找到，显示 --
+            tvRange.setText("--");
+            tvSpeed.setText("--");
             tvGps.setText("--");
             tvWifi.setText("○ 关闭");
         } else {
@@ -254,6 +277,7 @@ public class MainActivity extends Activity {
         tvWeek.setText(String.format(Locale.US, "%.1f", db.weekDelta()));
         tvMonth.setText(String.format(Locale.US, "%.1f", db.monthDelta()));
         tvTotal.setText(s.valid ? String.format(Locale.US, "%.1f", s.odo) : "0.0");
+        tvSyncTime.setText(syncTimeText(s));
 
         tvRideLine.setText("本次骑行 -- 分钟");
 

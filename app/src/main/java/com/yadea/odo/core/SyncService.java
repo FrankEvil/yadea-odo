@@ -37,6 +37,8 @@ public class SyncService extends Service {
         super.onCreate();
         createChannel();
         startForeground(NOTI_ID, buildNotification("准备中"));
+        // 解析规则更新后，先把以前存下的原始回包补读出来，小部件和首页才有数据可显示
+        SyncManager.get().reparseStored(this);
     }
 
     @Override
@@ -79,7 +81,8 @@ public class SyncService extends Service {
         updateNotification("同步中…");
         SyncManager.get().sync(this, (ok, msg, snap) -> {
             if (ok) {
-                updateNotification("上次同步 " + hhmm() + " · 电量 " + (snap.valid ? (int) snap.soc + "%" : "未解析"));
+                updateNotification("上次同步 " + hhmm() + " · 电量 "
+                        + (snap != null && snap.socKnown() ? (int) snap.soc + "%" : "--"));
             } else {
                 updateNotification("同步失败：" + msg);
             }

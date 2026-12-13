@@ -251,6 +251,16 @@
                     android:textSize="10sp"
                     android:textColor="@color/text3" />
 
+                <!-- 最近一次同步到数据的时间。同步失败时页面保留上一次的数据，靠这一行说明数据是哪次的 -->
+                <TextView
+                    android:id="@+id/tvSyncTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="最近同步 --"
+                    android:textSize="10sp"
+                    android:textColor="@color/text3" />
+
                 <!-- 周期 -->
                 <LinearLayout
                     android:layout_width="match_parent"
