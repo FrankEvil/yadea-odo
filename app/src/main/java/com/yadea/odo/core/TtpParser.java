@@ -20,10 +20,10 @@ public final class TtpParser {
 
     public static final class Snap {
         public double odo;
-        public double soc;
-        public double range;
+        public double soc = UNKNOWN;
+        public double range = UNKNOWN;
         public double trip;
-        public double speed;
+        public double speed = UNKNOWN;
         public long time;
         public boolean valid;
         public String raw;
@@ -58,13 +58,16 @@ public final class TtpParser {
 
     /** 帧头是不是 ASCII 的 "YD" */
     public static boolean isYdFrame(byte[] d) {
-        return d != null && (d[0] & 0xFF) == Protocol.YD_HEAD0 && (d[1] & 0xFF) == Protocol.YD_HEAD1;
+        return d != null && d.length >= 2
+                && (d[0] & 0xFF) == Protocol.YD_HEAD0 && (d[1] & 0xFF) == Protocol.YD_HEAD1;
     }
 
-    /** YD 帧的校验：第 2 字节起 172 字节求和的低 8 位，应等于下标 174 的字节。帧太短时返回 false。 */
+    /** 只接受一帧完整的车况回包：YD | 2A | 数据长度 | 数据 | 校验 | KJ。 */
     public static boolean ydChecksumOk(byte[] d) {
-        if (d == null || d.length < Protocol.YD_CHECK_START + Protocol.YD_CHECK_LEN
-                || d.length <= Protocol.YD_CHECK_POS) return false;
+        if (!isYdFrame(d) || d.length != Protocol.YD_LEN
+                || (d[2] & 0xFF) != Protocol.YD_STATUS_TYPE || (d[3] & 0xFF) + 7 != d.length
+                || (d[d.length - 2] & 0xFF) != Protocol.YD_TAIL0
+                || (d[d.length - 1] & 0xFF) != Protocol.YD_TAIL1) return false;
         int sum = 0;
         for (int i = 0; i < Protocol.YD_CHECK_LEN; i++) sum += d[Protocol.YD_CHECK_START + i] & 0xFF;
         return (sum & 0xFF) == (d[Protocol.YD_CHECK_POS] & 0xFF);
@@ -73,20 +76,22 @@ public final class TtpParser {
     /**
      * 从 YD 帧里读出已知字段，写进 s。只做计算，不依赖 Android，可以在电脑上测。
      *
-     * @return 帧头不对或帧太短时返回 false（s 不变）；否则返回 true，是否可信看 s.valid。
+     * @return 帧校验失败时返回 false（s 不变）；否则返回 true，字段是否可信看 s.valid。
      */
     public static boolean decodeYd(byte[] d, Snap s) {
-        if (!isYdFrame(d)) return false;
-        if (d.length < Protocol.YD_LEN) return false;
+        if (!ydChecksumOk(d)) return false;
         int socByte = d[Protocol.YD_OFF_SOC] & 0xFF;
         long odo = uintLE(d, Protocol.YD_OFF_ODO, Protocol.YD_LEN_ODO);
         long trip = uintLE(d, Protocol.YD_OFF_TRIP, Protocol.YD_LEN_TRIP);
-        s.soc = socByte == 0xFF ? UNKNOWN : socByte >> Protocol.YD_SOC_SHIFT;
+        long range = uintLE(d, Protocol.YD_OFF_RANGE, Protocol.YD_LEN_RANGE);
+        long speed = uintLE(d, Protocol.YD_OFF_SPEED, Protocol.YD_LEN_SPEED);
+        // 电量：>200 视为这一帧没带（FF 是常见情形）；有效值 ×0.5，和官方解析一致
+        s.soc = socByte > Protocol.YD_SOC_INVALID_ABOVE ? UNKNOWN : socByte / (double) Protocol.YD_SOC_DIV;
         s.odo = odo / 10.0;
-        s.trip = trip / 10.0;
-        // 续航和车速的位置还没找到
-        s.range = UNKNOWN;
-        s.speed = UNKNOWN;
+        // 官方把 FFFF 读作「没带」；这台车的帧里单次里程一直有值，FFFF 时按 0 处理，不当有效数据
+        s.trip = trip == 0xFFFF ? 0 : trip / 10.0;
+        s.range = range == 0xFFFF ? UNKNOWN : range / 10.0;
+        s.speed = speed == 0xFFFF ? UNKNOWN : speed / 10.0;
         // 数值明显不合理说明字段位置或帧的理解不对，不当有效数据。
         // 总里程是主数据，必须有；电量可以没有。
         s.valid = odo > 0 && odo < 100_000_000L && trip < 100_000_000L
@@ -123,14 +128,14 @@ public final class TtpParser {
         try {
             if (isYdFrame(d)) {
                 if (!Protocol.YD_DECODE_ENABLED) return null;   // 交给上层按原始数据返回
-                // 校验不对的帧不解析：可能是拆包没拼对，或者传输出错
-                if (!ydChecksumOk(d)) return null;
                 if (!decodeYd(d, s)) return null;
                 j.put("frame", "yd");
                 j.put("checksum", true);
                 j.put("odo", s.odo);
                 j.put("trip", s.trip);
                 if (s.socKnown()) j.put("soc", s.soc);
+                if (s.rangeKnown()) j.put("range", s.range);
+                if (s.speedKnown()) j.put("speed", s.speed);
                 j.put("len", d.length);
             } else if (isStatusFrame(d)) {
                 parseLegacy(d, s, j);
@@ -176,18 +181,18 @@ public final class TtpParser {
         }
         j.put("frame", "07");
         j.put("len", d.length);
-        s.valid = (s.odo > 0 || s.soc > 0 || s.range > 0) && s.soc <= 100;
+        s.valid = s.odo > 0 && (!s.socKnown() || s.soc <= 100);
     }
 
     /** 解析不出字段时的原始快照：valid=false，只带原始 hex，供落库和调试页展示 */
-    public static Snap raw(byte[] all, String hexJoined, int packets) {
+    public static Snap raw(int receivedBytes, String hexJoined, int packets) {
         Snap s = new Snap();
         s.time = System.currentTimeMillis();
         s.raw = hexJoined;
         s.valid = false;
         JSONObject j = new JSONObject();
         try {
-            j.put("len", all == null ? 0 : all.length);
+            j.put("len", receivedBytes);
             j.put("packets", packets);
             j.put("parsed", false);
         } catch (Exception ignored) {

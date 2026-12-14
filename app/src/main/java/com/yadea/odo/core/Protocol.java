@@ -39,27 +39,40 @@ public final class Protocol {
     // 以后对出更多字段：在这里加一个常量，再到 TtpParser.decodeYd 里读出来。
     /** 帧头两个字节 */
     public static final int YD_HEAD0 = 0x59, YD_HEAD1 = 0x44;
+    public static final int YD_STATUS_TYPE = 0x2A;
     /** 校验：从第 2 字节起连续 172 字节求和，取低 8 位，放在下标 174 */
     public static final int YD_CHECK_START = 2, YD_CHECK_LEN = 172, YD_CHECK_POS = 174;
     /** 帧尾两个字节，ASCII 的 "KJ" */
     public static final int YD_TAIL0 = 0x4B, YD_TAIL1 = 0x4A;
     /**
-     * 电量：下标 87 的字节右移 1 位，单位 %。该字节是 FF 表示这一帧没带电量（车在部分状态下会这样）。
-     * 证据：2026-12-13 仪表和官方 App 都显示 62%，数据包里是 7C。
+     * 电量：下标 87 的字节乘 0.5，单位 %。字节大于 200（含 FF）表示这一帧没带电量。
+     * 证据：2026-12-13 仪表和官方 App 都显示 62%，数据包里是 7C（124×0.5=62）。
+     * 2026-12-14 从官方 App 反编译出的解析代码证实：判无效的阈值是 >200，×0.5。
      */
-    public static final int YD_OFF_SOC = 87, YD_SOC_SHIFT = 1;
+    public static final int YD_OFF_SOC = 87, YD_SOC_INVALID_ABOVE = 200, YD_SOC_DIV = 2;
     /**
      * 总里程：下标 69 起 4 字节小端，单位 0.1 km。
      * 证据：官方 App「电量与累计里程变化图」的横轴到 2,880 km，同一时刻数据包里是 28797。
      */
     public static final int YD_OFF_ODO = 69, YD_LEN_ODO = 4;
     /**
-     * 单次里程：下标 73 起 4 字节小端，单位 0.1 km。
+     * 单次里程：下标 73 起 2 字节小端，单位 0.1 km；值 FFFF 表示这一帧没带。
      * 证据：2026-12-11 两次会话之间总里程涨了 0.7 km，这个数也从 0 变成 7；之后它自己归过零。
+     * 2026-12-14 反编译证实是 2 字节：下标 75-76 是车速，之前按 4 字节读会把车速混进里程。
      */
-    public static final int YD_OFF_TRIP = 73, YD_LEN_TRIP = 4;
-    /** 剩余续航和车速：位置还没找到，按 UNKNOWN 处理 */
-    public static final int YD_OFF_RANGE = -1, YD_OFF_SPEED = -1;
+    public static final int YD_OFF_TRIP = 73, YD_LEN_TRIP = 2;
+    /**
+     * 剩余续航：下标 67 起 2 字节小端，单位 0.1 km；值 FFFF 表示这一帧没带。
+     * 车速：下标 75 起 2 字节小端，单位 0.1 km/h；值 FFFF 表示这一帧没带。
+     * 2026-12-14 反编译证实，官方解析和这两个位置完全一致。
+     */
+    public static final int YD_OFF_RANGE = 67, YD_LEN_RANGE = 2;
+    public static final int YD_OFF_SPEED = 75, YD_LEN_SPEED = 2;
+    /**
+     * 以下位置 2026-12-14 从官方 App 反编译确认，App 暂未用，先记在这里：
+     * 总电压 80-81（2 字节小端 ×0.1 V，FFFF 没带）、总电流 82-83（×0.1 再减 1000，单位 A，
+     * 有符号：可表示负值）、电机温度 11（单字节减 40，单位 ℃）、电池温度 155-156（×0.1 减 100，单位 ℃）。
+     */
     /** 这一帧的长度：要能读到帧尾 */
     public static final int YD_LEN = 177;
     /**
