@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
         com.yadea.odo.core.Protocol.load(this);
         // 从 App 一启动就把日志写进文件，不然启动时做的事（比如下面这一步）日志里看不到
         com.yadea.odo.core.LogBus.init(this);
+        // 车辆信息的读法更新过的话，先把以前存的值换成新读法的结果
+        com.yadea.odo.data.DeviceInfo.upgradeStored(this);
         // 解析规则更新后，先把以前存下、当时没解析出来的原始回包补读出来，首页才有数据可显示
         com.yadea.odo.core.SyncManager.get().reparseStored(this);
 

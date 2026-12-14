@@ -16,9 +16,36 @@ public final class DeviceInfo {
 
     private DeviceInfo() {}
 
+    /**
+     * 存的值是按第几版读法存的。改了读法就加一，并在 upgrade 里把旧值换成新读法的结果，
+     * 这样不用重新连车，页面上显示的也是对的。
+     */
+    private static final int FORMAT = 2;
+
     private static SharedPreferences sp(Context c) {
-        return c.getApplicationContext().getSharedPreferences(SP, Context.MODE_PRIVATE);
+        SharedPreferences p = c.getApplicationContext().getSharedPreferences(SP, Context.MODE_PRIVATE);
+        upgrade(p);
+        return p;
     }
+
+    /**
+     * 第 1 版把系统 ID 和法规认证两项一律显示成十六进制，可真车上这两项放的是文本
+     * （2026-12-14 读到的是生产日期时间和一个版本号）。这里把当时存下的十六进制文本还原成字节，按新读法重存。
+     */
+    private static void upgrade(SharedPreferences p) {
+        if (p.getInt("format", 0) >= FORMAT) return;
+        SharedPreferences.Editor e = p.edit();
+        for (int id : new int[]{com.yadea.odo.core.DeviceInfoCodec.SYSTEM_ID,
+                com.yadea.odo.core.DeviceInfoCodec.REGULATORY}) {
+            String v = p.getString(key(id), "");
+            if (!v.isEmpty()) e.putString(key(id), com.yadea.odo.core.DeviceInfoCodec.format(id,
+                    com.yadea.odo.core.TtpParser.unhex(v)));
+        }
+        e.putInt("format", FORMAT).apply();
+    }
+
+    /** App 启动时调一次：存过的值要是按旧读法存的，当场换成新读法的结果 */
+    public static void upgradeStored(Context c) { sp(c); }
 
     private static String key(int uuid) {
         return String.format(Locale.US, "%04X", uuid);
@@ -33,10 +60,10 @@ public final class DeviceInfo {
         sp(c).edit().putString(key(uuid), value).apply();
     }
 
-    /** 读到过几项 */
+    /** 读到过几项。只数形如 2A26 的特征编号，不数「上次读取时间」「读法版本」这类内部项 */
     public static int count(Context c) {
         int n = 0;
-        for (String k : sp(c).getAll().keySet()) if (!"time".equals(k)) n++;
+        for (String k : sp(c).getAll().keySet()) if (k.matches("[0-9A-F]{4}")) n++;
         return n;
     }
 

@@ -27,20 +27,27 @@ public class DeviceInfoCodecTest {
                 HW = DeviceInfoCodec.HARDWARE, PNP = DeviceInfoCodec.PNP, SYS = DeviceInfoCodec.SYSTEM_ID,
                 REG = DeviceInfoCodec.REGULATORY;
 
-        System.out.println("文本类的值：");
-        check("型号按文本显示", "G26II-M".equals(f(M, bytes("G26II-M"))));
-        check("官方 App 在真车上读到的固件版本 Z110109 原样显示（末尾带一个补的空字节也照样）",
-                "Z110109".equals(f(FW, bytes("Z110109")) ) && "Z110109".equals(f(FW, bytes("Z110109\0\0"))));
-        check("官方 App 在真车上读到的另一个值 11 原样显示", "11".equals(f(HW, bytes("11"))));
+        System.out.println("文本类的值（下面这组是 2026-12-14 早上我们自己的 App 从真车上读到的）：");
+        check("型号 A209", "A209".equals(f(M, bytes("A209"))));
+        check("固件版本 Z110109（官方 App 那天读到的也是它）",
+                "Z110109".equals(f(FW, bytes("Z110109"))) && "Z110109".equals(f(FW, bytes("Z110109\0\0"))));
+        check("硬件版本 I-808、软件版本 1.2.1、厂商 blector",
+                "I-808".equals(f(HW, bytes("I-808"))) && "1.2.1".equals(f(DeviceInfoCodec.SOFTWARE, bytes("1.2.1")))
+                        && "blector".equals(f(DeviceInfoCodec.MANUFACTURER, bytes("blector"))));
+        check("系统 ID 这项真车上放的是生产日期时间，按文本显示",
+                "2025-08-21/11:19:57".equals(f(SYS, new byte[]{0x32, 0x30, 0x32, 0x35, 0x2D, 0x30, 0x38, 0x2D,
+                        0x32, 0x31, 0x2F, 0x31, 0x31, 0x3A, 0x31, 0x39, 0x3A, 0x35, 0x37})));
+        check("法规认证这项真车上是 11（官方 App 那天读到的另一个值），按文本显示",
+                "11".equals(f(REG, new byte[]{0x31, 0x31})));
         check("去掉控制字符和首尾空格", "ABC".equals(f(S, bytes(" AB\r\nC\t\0"))));
         check("中文能显示", "雅迪".equals(f(DeviceInfoCodec.MANUFACTURER, bytes("雅迪"))));
 
         System.out.println("不是文本的值：");
         check("不是 UTF-8 的值按十六进制显示", "01 FF 7F".equals(f(M, new byte[]{1, (byte) 0xFF, 0x7F})));
         check("两个字节都认不出时也按十六进制显示", "FF FE".equals(f(S, new byte[]{(byte) 0xFF, (byte) 0xFE})));
-        check("系统 ID 按十六进制显示", "00 11 22 33 44 55 66 77".equals(f(SYS,
+        check("系统 ID 是规范的 8 字节二进制时按十六进制显示", "00 11 22 33 44 55 66 77".equals(f(SYS,
                 new byte[]{0, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77})));
-        check("法规认证列表按十六进制显示", "00 00 00 00".equals(f(REG, new byte[4])));
+        check("法规认证列表是规范的二进制时按十六进制显示", "00 00 00 00".equals(f(REG, new byte[4])));
 
         System.out.println("即插即用 ID：");
         check("标准的 7 字节拆成厂商标识、产品标识、版本",

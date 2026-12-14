@@ -68,6 +68,42 @@ public final class Protocol {
      */
     public static boolean YD_DECODE_ENABLED = true;
 
+    // ==================== 新协议的指令（3E 帧） ====================
+    /** 3E 指令帧的数据部分固定是 30 字节，前 4 字节固定是 01 00 01 01，没用到的位置填 FF */
+    private static final int YD_CMD_LEN = 30, YD_CMD_TYPE = 0x3E;
+
+    /**
+     * 新协议的车况查询。官方 App 发的就是这一条，2026-12-13 从系统蓝牙日志里原样抓到，
+     * 用无应答写发往服务 B 的写入特征。帧的格式说明见 docs/analysis/command_format_decoded.md。
+     */
+    public static byte[] ydStatusQuery() {
+        return yd3E(new byte[]{(byte) 0xC8, (byte) 0xFF, (byte) 0xFF, 0x0D});
+    }
+
+    /**
+     * 拼一条 3E 指令帧：59 44 | 3E | 长度 30 | 01 00 01 01 | 参数 | FF 补满 30 字节 | 校验 | 4B 4A。
+     * 校验是下标 2 到帧尾前一字节求和，取低 8 位。参数超过 26 字节时只取前 26 字节。
+     */
+    static byte[] yd3E(byte[] params) {
+        byte[] f = new byte[4 + YD_CMD_LEN + 3];
+        f[0] = (byte) YD_HEAD0;
+        f[1] = (byte) YD_HEAD1;
+        f[2] = (byte) YD_CMD_TYPE;
+        f[3] = (byte) YD_CMD_LEN;
+        java.util.Arrays.fill(f, 4, 4 + YD_CMD_LEN, (byte) 0xFF);
+        f[4] = 0x01;
+        f[5] = 0x00;
+        f[6] = 0x01;
+        f[7] = 0x01;
+        for (int i = 0; i < params.length && 8 + i < 4 + YD_CMD_LEN; i++) f[8 + i] = params[i];
+        int sum = 0;
+        for (int i = 2; i < f.length - 3; i++) sum += f[i] & 0xFF;
+        f[f.length - 3] = (byte) sum;
+        f[f.length - 2] = (byte) YD_TAIL0;
+        f[f.length - 1] = (byte) YD_TAIL1;
+        return f;
+    }
+
     // ==================== 可配置参数 ====================
     public static volatile String SERVICE_UUID = null;
     public static volatile String WRITE_UUID = null;

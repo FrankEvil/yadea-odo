@@ -93,6 +93,8 @@ public class BleClient {
      * 只在读车况时这样做；车控指令只发往排在第一的候选服务。
      */
     private boolean multi;
+    /** 旧指令都没人应答之后，官方 App 的那条车况查询指令发过没有。一次会话只发一次 */
+    private boolean ydProbeDone;
     private final List<BluetoothGattCharacteristic> subQueue = new ArrayList<>();
     private final List<BluetoothGattCharacteristic> probeWrite = new ArrayList<>();
     private int probeIdx;
@@ -252,6 +254,7 @@ public class BleClient {
         delivered = false;
         waitArmed = false;
         multi = false;
+        ydProbeDone = false;
         subQueue.clear();
         probeWrite.clear();
         probeIdx = 0;
@@ -534,11 +537,33 @@ public class BleClient {
         if (probeIdx + 1 < probeWrite.size()) {
             probeIdx++;
             sendProbe();
-        } else {
-            log(probeWrite.size() + " 个服务都写入成功，但都没有回包");
-            stage = "等待回包";
-            armWait(RAW_WAIT_MS);
+            return;
         }
+        if (sendYdQuery()) return;
+        log(probeWrite.size() + " 个服务都写入成功，旧指令和新指令都没有回包");
+        stage = "等待回包";
+        armWait(RAW_WAIT_MS);
+    }
+
+    /**
+     * 旧指令没有回包时，改发官方 App 的车况查询（一条 3E 指令）。
+     * 官方 App 是用无应答写发往支持无应答写的那个写入特征，真车上是服务 B 的。
+     * 一次会话只发一次。返回 false 表示已经发过，或者候选里没有支持无应答写的特征。
+     */
+    private boolean sendYdQuery() {
+        if (ydProbeDone) return false;
+        ydProbeDone = true;
+        BluetoothGattCharacteristic c = null;
+        for (BluetoothGattCharacteristic x : probeWrite) {
+            if ((x.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) { c = x; break; }
+        }
+        if (c == null) return false;
+        writeChar = c;
+        stage = "官方车况查询";
+        log("旧指令没有回包，改发官方 App 的车况查询：服务 " + c.getService().getUuid()
+                + " 写特征 " + c.getUuid());
+        send(Protocol.ydStatusQuery(), true);
+        return true;
     }
 
     private void onDescWrite(BluetoothGatt g, int status) {
@@ -753,13 +778,19 @@ public class BleClient {
     }
 
     @SuppressWarnings("deprecation")
-    private void send(byte[] cmd) {
+    private void send(byte[] cmd) { send(cmd, false); }
+
+    /**
+     * @param noResponse true = 强制用无应答写（官方 App 发 3E 指令就是这种写法）。
+     *                   特征只支持无应答写时，不管这个参数都是无应答写。
+     */
+    private void send(byte[] cmd, boolean noResponse) {
         if (gatt == null || writeChar == null) { fail("发送时连接已失效"); return; }
         stage = "发送指令";
         // 只支持无应答写的特征必须用 NO_RESPONSE，否则会被栈拒绝
-        int type = (writeChar.getProperties() & 0x08) != 0
-                ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+        int type = noResponse || (writeChar.getProperties() & 0x08) == 0
+                ? BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                : BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
         log("发送 " + TtpParser.hex(cmd) + (type == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE ? "（无应答写）" : ""));
         boolean ok;
         try {

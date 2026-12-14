@@ -21,6 +21,9 @@ public class SyncManager {
     private static final long TIMEOUT_MS = 12000;
     private static final long CMD_TIMEOUT_MS = 10000;
     private static final String RAW_SP = "yadea_raw";
+    /** 指令写进去了但车一包都没回时的提示 */
+    private static final String NO_REPLY =
+            "车没有回应查询。如果车停放了一段时间，先开一下车的电源，或用官方 App 连一次车，再同步";
 
     public interface Result {
         void onResult(boolean ok, String msg, TtpParser.Snap snap);
@@ -107,11 +110,13 @@ public class SyncManager {
 
             @Override
             public void onDone() {
-                // 读车况一定先有 onData；走到这里说明是车控指令写成功但车没有回执
+                // 读车况一定先有 onData；走到这里说明指令写成功了，但车没有回包
                 if (settled[0]) return;
                 settled[0] = true;
                 clearTimeout();
-                done(ctx, out, isSync, !isSync, isSync ? "连接结束但未收到回包" : "已执行", null);
+                // 是车况查询就不能报成功，哪怕是从调试页当普通指令发出来的
+                boolean query = isSync || java.util.Arrays.equals(cmd, Protocol.CMD_STATUS);
+                done(ctx, out, isSync, !query, query ? NO_REPLY : "已执行", null);
             }
         });
     }

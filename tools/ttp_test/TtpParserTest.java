@@ -20,6 +20,7 @@ import java.nio.file.Paths;
 public class TtpParserTest {
 
     static final String DIR = "docs/analysis/frames";
+    static final java.util.Locale US = java.util.Locale.US;
     static int fails = 0;
 
     static byte[] load(String name) throws Exception {
@@ -109,6 +110,19 @@ public class TtpParserTest {
         check("空文本和不是十六进制的文本不会还原出东西",
                 TtpParser.unhex("").length == 0 && TtpParser.unhex(null).length == 0
                 && TtpParser.unhex("MOCK").length == 0 && TtpParser.unhex("59 44 zz").length == 2);
+
+        System.out.println("新协议的车况查询指令：");
+        // 官方 App 2026-12-13 连车时发出的那一条，从系统蓝牙日志里原样存的
+        byte[] official = load("official_cmd_status_20261213.txt"), built = Protocol.ydStatusQuery();
+        check("自己拼出来的和官方 App 发的一模一样（37 字节）",
+                built.length == 37 && java.util.Arrays.equals(built, official));
+        check("帧头 59 44、类型 3E、长度 30、帧尾 4B 4A 都对",
+                (built[0] & 0xFF) == 0x59 && (built[1] & 0xFF) == 0x44 && (built[2] & 0xFF) == 0x3E
+                        && built.length == (built[3] & 0xFF) + 7
+                        && (built[35] & 0xFF) == 0x4B && (built[36] & 0xFF) == 0x4A);
+        int sum3e = 0;
+        for (int i = 2; i < built.length - 3; i++) sum3e += built[i] & 0xFF;
+        check("校验位等于下标 2 到帧尾前一字节求和的低 8 位", (built[34] & 0xFF) == (sum3e & 0xFF));
 
         byte[] legacy = {0x07, 0x0C, (byte) 0x8D, 0x30, 0x3A, 0x4E, 0x02, 0x6C, 0x00, 0x7B, 0x00, 0x00, (byte) 0xD7};
         check("07 开头的旧帧不会被当成 YD 帧", !TtpParser.isYdFrame(legacy));

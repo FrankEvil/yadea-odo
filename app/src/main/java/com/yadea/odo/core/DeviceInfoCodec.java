@@ -56,7 +56,8 @@ public final class DeviceInfoCodec {
      */
     public static String format(int uuid, byte[] v) {
         if (v == null || v.length == 0) return "";
-        if (uuid == SYSTEM_ID || uuid == REGULATORY) return hex(v);
+        // 系统 ID 和法规认证按规范是二进制，但真车上这两项放的其实是文本（生产日期时间、版本号），
+        // 所以和其它项一样：是文本就显示文本，不是才显示十六进制
         if (uuid == PNP && v.length == 7) {
             // 按蓝牙规范：厂商标识和产品标识各 2 字节小端；版本的低字节在前，是主版本号
             return String.format(Locale.US, "厂商标识 %04X，产品标识 %04X，版本 %X.%X",
