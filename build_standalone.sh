@@ -12,10 +12,14 @@ mkdir -p $OUT
 
 echo "== aapt2 compile =="
 # 从环境变量或本地忽略的 local.properties 读取高德 Key，仅注入临时目录，不污染受控源码
+# 设置 SKIP_AMAP_KEY=1 可显式跳过注入，用于构建不含个人 Key 的公开分发包
 RES_DIR="$M/res"
-KEY_VAL="${AMAP_KEY:-}"
-if [ -z "$KEY_VAL" ] && [ -r "$P/local.properties" ]; then
-  KEY_VAL=$(awk -F= '/^[[:space:]]*AMAP_KEY[[:space:]]*=/{sub(/^[^=]*=/, ""); gsub(/\r/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print; exit}' "$P/local.properties")
+KEY_VAL=""
+if [ "${SKIP_AMAP_KEY:-0}" != "1" ]; then
+  KEY_VAL="${AMAP_KEY:-}"
+  if [ -z "$KEY_VAL" ] && [ -r "$P/local.properties" ]; then
+    KEY_VAL=$(awk -F= '/^[[:space:]]*AMAP_KEY[[:space:]]*=/{sub(/^[^=]*=/, ""); gsub(/\r/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print; exit}' "$P/local.properties")
+  fi
 fi
 if [ -n "$KEY_VAL" ]; then
   rm -rf "$OUT/res_merged"
@@ -45,9 +49,16 @@ fi
 $BT/aapt2 compile --dir "$RES_DIR" -o $OUT/res.zip
 
 echo "== aapt2 link =="
+SIGN="${SIGN:-debug}"
+# BUILD_MODE=release（或 SIGN=release 且未显式指定）时不传 --debug-mode，关闭 android:debuggable
+DEFAULT_MODE="debug"
+[ "$SIGN" = "release" ] && DEFAULT_MODE="release"
+BUILD_MODE="${BUILD_MODE:-$DEFAULT_MODE}"
+LINK_FLAGS=""
+[ "$BUILD_MODE" = "debug" ] && LINK_FLAGS="--debug-mode"
 $BT/aapt2 link -o $OUT/base.apk \
   -I $AJ --manifest $M/AndroidManifest.xml -R $OUT/res.zip \
-  --java $OUT/gen --min-sdk-version 26 --target-sdk-version 34 --auto-add-overlay --debug-mode
+  --java $OUT/gen --min-sdk-version 26 --target-sdk-version 34 --auto-add-overlay $LINK_FLAGS
 
 echo "== javac =="
 rm -rf $OUT/classes && mkdir -p $OUT/classes
@@ -95,10 +106,11 @@ else
       -dname "CN=YadeaOdo Debug, OU=Dev, O=YadeaOdo, L=Local, ST=Local, C=CN" >/dev/null 2>&1
   fi
 fi
-OUTAPK=$P/YadeaOdo.apk
-[ "$SIGN" = "release" ] && OUTAPK=$P/YadeaOdo-release.apk
+DEFAULT_OUTAPK=$P/YadeaOdo.apk
+[ "$SIGN" = "release" ] && DEFAULT_OUTAPK=$P/YadeaOdo-release.apk
+OUTAPK="${OUTAPK:-$DEFAULT_OUTAPK}"
 $BT/apksigner sign --ks "$KS" --ks-pass "pass:$KSP" --key-pass "pass:$KSP" \
   --out "$OUTAPK" $OUT/aligned.apk
 
-echo "== done: $OUTAPK [$SIGN signed] =="
+echo "== done: $OUTAPK [mode=$BUILD_MODE, sign=$SIGN] =="
 ls -la "$OUTAPK"
