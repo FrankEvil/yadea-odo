@@ -8,7 +8,14 @@
 
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 高德定位 SDK：WiFi 扫描用于室内/楼下融合定位（比纯 GPS 准很多） -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -16,14 +23,36 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
 
+    <!--
+        Android 11+ 包可见性：不声明 queries 时 resolveActivity() 对第三方 App 恒返回 null，
+        会让 LocationTracker.launchMap() 误判「地图没装」而一路退到 geo 兜底（高德只显示「标记点」）。
+    -->
+    <queries>
+        <package android:name="com.yadea.smartmoto" />
+        <package android:name="com.autonavi.minimap" />
+        <package android:name="com.baidu.BaiduMap" />
+        <package android:name="com.tencent.map" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+    </queries>
+
     <application
         android:label="@string/app_name"
-        android:icon="@android:drawable/ic_menu_compass"
+        android:icon="@drawable/ic_odo"
         android:allowBackup="false"
         android:supportsRtl="true">
+
+        <!-- 高德定位 Key：在开放平台按「包名 + 签名 SHA1」申请后填到这里即可启用融合定位 -->
+        <meta-data
+            android:name="com.amap.api.v2.apikey"
+            android:value="@string/amap_key" />
 
         <activity
             android:name=".MainActivity"
@@ -43,6 +72,19 @@
         <activity android:name=".FaultActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity android:name=".HistoryActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity android:name=".MineActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity android:name=".WidgetPickerActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
+            android:name=".WidgetConfirmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".VehicleSettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/VehicleSettingsTheme" />
+        <activity android:name=".TrackDetailActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <!-- 联调期：允许 adb shell 直接拉起（shell 持有 DUMP 权限，普通第三方 App 没有），正式版改回 exported=false -->
         <activity
@@ -52,33 +94,140 @@
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
+        <!-- 高德定位 SDK 的常驻服务（aar 内 manifest 在纯命令行构建下不会合并，需手写） -->
+        <service
+            android:name="com.amap.api.location.APSService"
+            android:enabled="true"
+            android:exported="false" />
+
         <service
             android:name=".core.SyncService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
         <receiver
+            android:name=".core.SyncAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 只有应用创建的 PendingIntent 可以触发蓝牙同步和控车。 -->
+        <receiver
+            android:name=".widget.OdoWidgetProvider$ActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.OdoWidgetProvider"
-            android:label="@string/widget_label"
+            android:label="@string/widget_ring_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <!-- MIUI/HyperOS 小部件中心的刷新广播 -->
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_odo_info" />
-            <!-- 小米小部件中心识别用，参照钱迹的 MIUI 版小部件声明 -->
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OdoBarWidgetProvider"
+            android:label="@string/widget_bar_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
             <meta-data
-                android:name="miuiWidget"
-                android:value="true" />
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bar_info" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OdoCreamWidgetProvider"
+            android:label="@string/widget_cream_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
             <meta-data
-                android:name="miuiWidgetRefresh"
-                android:value="exposure" />
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cream_info" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OdoNightWidgetProvider"
+            android:label="@string/widget_night_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
             <meta-data
-                android:name="miuiWidgetRefreshMinInterval"
-                android:value="1800000" />
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_night_info" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OdoTallWidgetProvider"
+            android:label="@string/widget_tall_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tall_info" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OdoPosterWidgetProvider"
+            android:label="@string/widget_poster_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_poster_info" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OdoMiniWidgetProvider"
+            android:label="@string/widget_mini_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mini_info" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiWidgetRefresh" android:value="exposure" />
+            <meta-data android:name="miuiWidgetRefreshMinInterval" android:value="1800000" />
         </receiver>
     </application>
 </manifest>

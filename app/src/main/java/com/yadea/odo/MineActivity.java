@@ -1,17 +1,21 @@
 package com.yadea.odo;
 
 import com.yadea.odo.core.SyncService;
+import com.yadea.odo.core.TtpParser;
 import com.yadea.odo.data.OdoDb;
 import com.yadea.odo.data.OdoStore;
 import com.yadea.odo.data.TtpData;
 import com.yadea.odo.ui.BasePage;
 import com.yadea.odo.ui.RowBuilder;
+import com.yadea.odo.ui.YdSheet;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
 public class MineActivity extends BasePage {
+
+    private static final int REQUEST_NOTIFICATIONS = 7;
 
     @Override
     protected String title() { return "我的"; }
@@ -28,14 +32,12 @@ public class MineActivity extends BasePage {
         rb.row("产品型号", data.get("productModel", "--"));
         rb.row("软件版本", data.get("swPrimary", "--") + " / " + data.get("swSecondary", "--"));
         rb.row("协议版本", data.get("protocolVersion", "--"));
-        rb.row("IoT 模块", data.get("iotStatus", "未配备"), getColor(com.yadea.odo.R.color.text3));
+        rb.row("IoT 模块", data.get("iotStatus"), getColor(com.yadea.odo.R.color.text3));
 
         rb.section("桌面");
         rb.card();
-        rb.row("添加到桌面小部件", "›", getColor(com.yadea.odo.R.color.brand), v -> {
-            boolean ok = com.yadea.odo.widget.OdoWidget.pinToDesktop(this);
-            toast(ok ? "请在弹窗中确认添加" : "当前桌面不支持自动添加");
-        });
+        rb.row("桌面小部件", "样式 · 配色 · 4 键自定义 ›", getColor(com.yadea.odo.R.color.brand),
+                v -> startActivity(new android.content.Intent(this, WidgetPickerActivity.class)));
 
         rb.section("数据");
         rb.card();
@@ -49,19 +51,24 @@ public class MineActivity extends BasePage {
 
         rb.section("同步");
         rb.card();
-        rb.switchRow("自动同步", OdoStore.autoSync(this), true, v -> {
+        rb.switchRow("自动同步", OdoStore.autoSync(this), v -> {
             OdoStore.setAutoSync(this, !OdoStore.autoSync(this));
             if (OdoStore.autoSync(this)) SyncService.start(this); else SyncService.stop(this);
             rebuild();
         });
         rb.row("同步间隔", OdoStore.intervalMin(this) + " 分钟", getColor(com.yadea.odo.R.color.brand),
                 v -> pickInterval());
-        rb.switchRow("失败自动降频", OdoStore.backoff(this), true, v -> {
+        rb.switchRow("失败自动降频", OdoStore.backoff(this), v -> {
             OdoStore.setBackoff(this, !OdoStore.backoff(this));
             rebuild();
         });
-        rb.switchRow("通知栏", OdoStore.notify(this), true, v -> {
-            OdoStore.setNotify(this, !OdoStore.notify(this));
+        boolean visible = OdoStore.notify(this) && notificationsAllowed();
+        rb.switchRow("通知栏显示里程和电量", visible, v -> {
+            if (!visible && android.os.Build.VERSION.SDK_INT >= 33 && !notificationsAllowed()) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+                return;
+            }
+            OdoStore.setNotify(this, !visible);
             rebuild();
         });
 
@@ -76,10 +83,26 @@ public class MineActivity extends BasePage {
         rb.row("数据来源", "车机 BLE 本地读取", getColor(com.yadea.odo.R.color.text3));
     }
 
+    private boolean notificationsAllowed() {
+        return android.os.Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != REQUEST_NOTIFICATIONS) return;
+        boolean allowed = notificationsAllowed();
+        OdoStore.setNotify(this, allowed);
+        if (!allowed) toast("通知未授权，仍可在应用内查看车况");
+        rebuild();
+    }
+
     /** CSV 里的一列：没读出来的值（TtpParser.UNKNOWN）留空，不写成 -1 */
-    private static String csvNum(double v, int decimals) {
+    private static String csvNum(double v) {
         if (v == com.yadea.odo.core.TtpParser.UNKNOWN) return "";
-        return String.format(java.util.Locale.US, "%." + decimals + "f", v);
+        return String.format(Locale.US, "%.1f", v);
     }
 
     /** 导出全部历史为 CSV，写到应用外部目录后拉起分享 */
@@ -87,16 +110,16 @@ public class MineActivity extends BasePage {
         java.util.List<com.yadea.odo.data.OdoDb.Row> rows = com.yadea.odo.data.OdoDb.get(this).latest(10000);
         if (rows.isEmpty()) { toast("暂无数据"); return; }
         StringBuilder sb = new StringBuilder();
-        sb.append("时间,总里程km,电量%,续航km,本次里程km,速度kmh\n");
+        sb.append("时间,总里程km,电量%,续航km,本次里程km,速度km/h\n");
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
         for (int i = rows.size() - 1; i >= 0; i--) {
             com.yadea.odo.data.OdoDb.Row r = rows.get(i);
             sb.append(f.format(new java.util.Date(r.ts))).append(',')
               .append(String.format(java.util.Locale.US, "%.1f", r.odo)).append(',')
-              .append(csvNum(r.soc, 0)).append(',')
-              .append(csvNum(r.range, 0)).append(',')
-              .append(csvNum(r.trip, 1)).append(',')
-              .append(csvNum(r.speed, 0)).append('\n');
+              .append(csvNum(r.soc)).append(',')
+              .append(csvNum(r.range)).append(',')
+              .append(csvNum(r.trip)).append(',')
+              .append(csvNum(TtpParser.recordedSpeed(r.raw, r.speed))).append('\n');
         }
         try {
             java.io.File dir = getExternalFilesDir(null);
@@ -113,44 +136,37 @@ public class MineActivity extends BasePage {
 
     private void pickInterval() {
         final int[] opts = {15, 30, 60};
-        String[] labels = {"15 分钟", "30 分钟", "60 分钟"};
+        String[] labels = {"15 分钟", "30 分钟（默认）", "60 分钟"};
+        String[] descs = {
+                "驻车期间较快感知电量变化",
+                "日常停放省电均衡档位",
+                "长时间停放极低功耗值守"
+        };
         int cur = 1;
         for (int i = 0; i < opts.length; i++) if (opts[i] == OdoStore.intervalMin(this)) cur = i;
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("同步间隔")
-                .setSingleChoiceItems(labels, cur, (d, which) -> {
+        new YdSheet(this)
+                .title("关机状态常规同步间隔")
+                .choices(labels, descs, cur, true, which -> {
                     OdoStore.setIntervalMin(this, opts[which]);
-                    d.dismiss();
-                    SyncService.stop(this);
-                    SyncService.start(this);
                     rebuild();
                 })
-                .setNegativeButton("取消", null)
+                .cancelButton("取消")
                 .show();
     }
 
     private void clearHistory() {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("清空历史")
-                .setMessage("会删除全部 " + OdoDb.get(this).count() + " 条记录，不可恢复。")
-                .setPositiveButton("清空", (d, w) -> {
+        new YdSheet(this)
+                .icon(com.yadea.odo.R.drawable.ic_trash_dark, YdSheet.Tone.DANGER)
+                .title("清空全部历史记录？")
+                .message("将永久删除本地数据库保存的全部 " + OdoDb.get(this).count() + " 条里程快照、能耗周期与骑行轨迹，此操作不可恢复。")
+                .cancelButton("取消")
+                .dangerButton("确认清空", () -> {
                     getApplicationContext().deleteDatabase("odo.db");
                     toast("已清空");
                     rebuild();
                 })
-                .setNegativeButton("取消", null)
                 .show();
     }
 
-    /** 重新构建页面（设置变更后） */
-    private void rebuild() {
-        content.removeAllViews();
-        rb = new RowBuilder(this, content);
-        build(rb, TtpStore2());
-        refreshBadge();
-    }
-
-    private TtpData TtpStore2() {
-        return com.yadea.odo.data.TtpStore.read(this);
-    }
+    private void rebuild() { rebuildPage(); refreshBadge(); }
 }

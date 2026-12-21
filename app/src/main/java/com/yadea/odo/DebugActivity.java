@@ -1,7 +1,6 @@
 package com.yadea.odo;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.le.BluetoothLeScanner;
@@ -25,6 +24,7 @@ import com.yadea.odo.core.Protocol;
 import com.yadea.odo.core.SyncManager;
 import com.yadea.odo.core.TtpParser;
 import com.yadea.odo.data.OdoStore;
+import com.yadea.odo.ui.YdSheet;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -202,16 +202,19 @@ public class DebugActivity extends Activity implements LogBus.Sink {
             LogBus.add("UI", "扫描结束，没有设备");
             return;
         }
-        String[] items = new String[devices.size()];
+        String[] titles = new String[devices.size()];
+        String[] subs = new String[devices.size()];
         for (int i = 0; i < devices.size(); i++) {
             BluetoothDevice d = devices.get(i);
             String n;
             try { n = d.getName(); } catch (Exception e) { n = "?"; }
-            items[i] = d.getAddress() + "  " + n;
+            titles[i] = (n == null || n.isEmpty()) ? "未命名设备" : n;
+            subs[i] = d.getAddress();
         }
-        new AlertDialog.Builder(this)
-                .setTitle("选择要操作的设备")
-                .setItems(items, (dlg, which) -> {
+        new YdSheet(this)
+                .title("选择要操作的设备")
+                .tag("扫到 " + devices.size() + " 台", YdSheet.Tone.INFO)
+                .choices(titles, subs, -1, false, which -> {
                     BluetoothDevice d = devices.get(which);
                     String n;
                     try { n = d.getName(); } catch (Exception e) { n = "设备"; }
@@ -220,7 +223,7 @@ public class DebugActivity extends Activity implements LogBus.Sink {
                     LogBus.add("UI", "选中 " + d.getAddress() + " " + n);
                     refreshHeader();
                 })
-                .setNegativeButton("取消", null)
+                .cancelButton("取消")
                 .show();
     }
 
@@ -232,7 +235,7 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         LogBus.add("UI", "发起连接 " + mac);
         SyncManager.get().sync(this, (ok, msg, snap) -> runOnUiThread(() -> {
             LogBus.add("UI", "结果 " + (ok ? "成功" : "失败") + "：" + msg);
-            if (ok && snap != null && !snap.valid) {
+            if (snap != null && !snap.valid) {
                 LogBus.add("UI", "原始回包 " + snap.raw);
             } else if (ok && snap != null) {
                 LogBus.add("UI", String.format(Locale.US,
@@ -247,8 +250,8 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         String mac = OdoStore.mac(this);
         if (mac.isEmpty()) { toast("先扫描并选一个设备"); return; }
         LogBus.add("UI", "发送车况查询 07 01 0D");
-        SyncManager.get().command(this, Protocol.CMD_STATUS, (ok, msg, snap) ->
-                runOnUiThread(() -> LogBus.add("UI", "车况结果 " + (ok ? "成功" : msg))));
+        SyncManager.get().sync(this, (ok, msg, snap) ->
+                runOnUiThread(() -> LogBus.add("UI", "车况结果 " + msg)));
     }
 
     // ==================== 自动联调（配合 Mac 模拟车） ====================
@@ -328,13 +331,11 @@ public class DebugActivity extends Activity implements LogBus.Sink {
     private void editParams() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        box.setPadding(pad, pad, pad, pad);
 
         EditText etSvc = field(box, "服务 UUID", Protocol.SERVICE_UUID);
         EditText etWr = field(box, "写入特征 UUID", Protocol.WRITE_UUID);
         EditText etNt = field(box, "通知特征 UUID", Protocol.NOTIFY_UUID);
-        EditText etCmd = num(box, "指令字节下标（该位应为 8D；留空 = 不校验）", Protocol.OFF_CMD);
+        EditText etCmd = num(box, "指令字节下标（留空 = 不校验）", Protocol.OFF_CMD);
         EditText etOdo = num(box, "ODO 偏移（字节）", Protocol.OFF_ODO);
         EditText etSoc = num(box, "SOC 偏移", Protocol.OFF_SOC);
         EditText etRng = num(box, "续航偏移", Protocol.OFF_RANGE);
@@ -343,17 +344,16 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         EditText etScale = num(box, "缩放倍数（原始值/该数）", Protocol.SCALE);
         android.widget.CheckBox cbBe = new android.widget.CheckBox(this);
         cbBe.setText("大端字节序（取消勾选 = 小端）");
-        cbBe.setTextSize(11);
+        cbBe.setTextSize(12);
         cbBe.setChecked(Protocol.BIG_ENDIAN);
         box.addView(cbBe);
 
-        ScrollView sv = new ScrollView(this);
-        sv.addView(box);
-
-        new AlertDialog.Builder(this)
-                .setTitle("协议参数")
-                .setView(sv)
-                .setPositiveButton("保存", (d, w) -> {
+        new YdSheet(this)
+                .title("协议偏移参数配置")
+                .tag("调试专用", YdSheet.Tone.MUTE)
+                .customView(box)
+                .cancelButton("取消")
+                .primaryButton("保存参数", () -> {
                     Protocol.save(this,
                             text(etSvc), text(etWr), text(etNt), parse(etCmd),
                             parse(etOdo), parse(etSoc), parse(etRng),
@@ -362,20 +362,25 @@ public class DebugActivity extends Activity implements LogBus.Sink {
                     LogBus.add("UI", "参数已保存：" + Protocol.status());
                     toast("已保存");
                 })
-                .setNegativeButton("取消", null)
                 .show();
     }
 
     private EditText field(LinearLayout box, String hint, String val) {
+        float density = getResources().getDisplayMetrics().density;
+        int dp8 = Math.round(8 * density);
+        int dp10 = Math.round(10 * density);
         TextView t = new TextView(this);
         t.setText(hint);
         t.setTextSize(11);
-        t.setPadding(0, (int) (8 * getResources().getDisplayMetrics().density), 0, 0);
+        t.setTextColor(getColor(R.color.text2));
+        t.setPadding(0, dp8, 0, Math.round(3 * density));
         box.addView(t);
         EditText e = new EditText(this);
         e.setHint(hint);
-        e.setTextSize(11);
+        e.setTextSize(12);
         e.setSingleLine(true);
+        e.setBackgroundResource(R.drawable.fill_bg);
+        e.setPadding(dp10, dp8, dp10, dp8);
         e.setText(val == null ? "" : val);
         box.addView(e);
         return e;
@@ -413,6 +418,7 @@ public class DebugActivity extends Activity implements LogBus.Sink {
         s.trip = d.num("trip");
         s.speed = d.num("speed");
         s.time = System.currentTimeMillis();
+        s.socTime = s.time;
         s.valid = true;
         com.yadea.odo.data.OdoStore.save(this, s);
         com.yadea.odo.data.OdoStore.setState(this, "已连接");

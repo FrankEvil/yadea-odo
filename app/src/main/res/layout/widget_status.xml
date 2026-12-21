@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 横竖版均由外层控制留白；地址让出时间、刷新图标的位置。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wRefresh"
+    android:layout_width="match_parent"
+    android:layout_height="24dp"
+    android:background="@android:color/transparent"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+        android:id="@+id/wLocIcon"
+        android:layout_width="13dp"
+        android:layout_height="13dp"
+        android:layout_marginEnd="3dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_pin_slate"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/wState"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:autoSizeMaxTextSize="12sp"
+        android:autoSizeMinTextSize="8dp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="雅迪车况"
+        android:textColor="#536478" />
+
+    <TextView
+        android:id="@+id/wTime"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="2dp"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="--:--"
+        android:textColor="#687786"
+        android:textSize="10.5dp" />
+
+    <include layout="@layout/widget_sync_icons"
+        android:layout_width="15dp"
+        android:layout_height="15dp"
+        android:layout_marginStart="3dp" />
+</LinearLayout>

@@ -61,10 +61,11 @@ public class RowBuilder {
 
     public RowBuilder row(String label, String value, Integer valueColor, View.OnClickListener onClick) {
         LinearLayout card = lastCard();
+        if (card.getChildCount() > 0) addDivider(card);
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(d(16), d(15), d(16), d(15));
+        row.setPadding(d(16), d(14), d(16), d(14));
         row.setBackground(null);
 
         TextView l = new TextView(ctx);
@@ -83,34 +84,22 @@ public class RowBuilder {
 
         if (onClick != null) row.setOnClickListener(onClick);
         card.addView(row);
-        addDivider(card);
         return this;
     }
 
-    /** 带开关的一行 */
-    public RowBuilder switchRow(String label, boolean on, boolean enabled, View.OnClickListener l) {
+    /** 原生开关同时承载标签，整行可点击，支持系统辅助功能。 */
+    public void switchRow(String label, boolean on, View.OnClickListener listener) {
         LinearLayout card = lastCard();
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(d(16), d(13), d(16), d(13));
-
-        TextView t = new TextView(ctx);
-        t.setText(label);
-        t.setTextSize(14);
-        t.setTextColor(ctx.getColor(enabled ? R.color.text : R.color.text3));
-        row.addView(t, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        Switch sw = new Switch(ctx);
+        if (card.getChildCount() > 0) addDivider(card);
+        android.widget.Switch sw = new android.widget.Switch(ctx);
+        sw.setText(label);
+        sw.setTextSize(14);
+        sw.setTextColor(ctx.getColor(R.color.text));
+        sw.setPadding(d(16), d(13), d(16), d(13));
+        sw.setMinHeight(d(48));
         sw.setChecked(on);
-        sw.setEnabled(enabled);
-        sw.setOnCheckedChangeListener(checked -> { if (l != null) l.onClick(sw); });
-        row.addView(sw);
-
-        card.addView(row);
-        addDivider(card);
-        return this;
+        sw.setOnCheckedChangeListener((button, checked) -> listener.onClick(button));
+        card.addView(sw, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
 
     /** 分段选择 */
@@ -168,49 +157,5 @@ public class RowBuilder {
         lp.setMargins(d(16), 0, d(16), 0);
         line.setLayoutParams(lp);
         card.addView(line);
-    }
-
-    /** 简单的 Switch，避免依赖 AndroidX */
-    public static class Switch extends View {
-
-        public interface OnChange { void onChange(boolean checked); }
-
-        private boolean checked;
-        private OnChange onChange;
-        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-
-        public Switch(Context c) {
-            super(c);
-            setMinimumWidth((int) (46 * c.getResources().getDisplayMetrics().density));
-            setMinimumHeight((int) (27 * c.getResources().getDisplayMetrics().density));
-        }
-
-        public void setChecked(boolean b) { checked = b; invalidate(); }
-        public boolean isChecked() { return checked; }
-        public void setEnabled(boolean b) { super.setEnabled(b); invalidate(); }
-        public void setOnCheckedChangeListener(OnChange l) { this.onChange = l; }
-
-        @Override
-        public boolean onTouchEvent(android.view.MotionEvent e) {
-            if (!isEnabled()) return false;
-            if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
-                checked = !checked;
-                invalidate();
-                if (onChange != null) onChange.onChange(checked);
-                return true;
-            }
-            return true;
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas canvas) {
-            float w = getWidth(), h = getHeight();
-            float r = h / 2f;
-            p.setColor(isEnabled() && checked ? getContext().getColor(R.color.brand) : 0xFFE3E5EA);
-            canvas.drawRoundRect(0, 0, w, h, r, r, p);
-            p.setColor(0xFFFFFFFF);
-            float cx = isEnabled() && checked ? w - r : r;
-            canvas.drawCircle(cx, r, r - 3 * getResources().getDisplayMetrics().density, p);
-        }
     }
 }

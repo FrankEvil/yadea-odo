@@ -118,6 +118,51 @@ public class TtpParserTest {
         // 是车停着时抓的：车速已知为 0，续航这一帧没带（FFFF）。
         check(name + " 续航没带、车速已知为 0", !s.rangeKnown() && s.range == TtpParser.UNKNOWN
                 && s.speedKnown() && s.speed == 0);
+        java.util.Map<String, String> extras = new java.util.LinkedHashMap<>();
+        TtpParser.decodeExtras(d, extras);
+        check(name + " 未上报自定义驾驶配置，仅带校时状态码 1",
+                !extras.containsKey("customizeEnergyState") && !extras.containsKey("customizeEnergyLevel")
+                        && !extras.containsKey("customizeThrottleSensitivity") && !extras.containsKey("customizeTcs")
+                        && !extras.containsKey("syncTimeResult") && "1".equals(extras.get("syncTimeResultStatus")));
+    }
+
+    static void checkSettings(byte[] sample) {
+        byte[] d = sample.clone();
+        java.util.Map<String, String> extras = new java.util.LinkedHashMap<>();
+        d[137] = (1 << 6) | (6 << 3) | 4;
+        d[138] = (byte) 0xCF; // 自定义 TCS 关，其他位全 1
+        d[171] = 0x03;
+        d[172] = (byte) 0xFE;
+        repairChecksum(d);
+        TtpParser.decodeExtras(d, extras);
+        check("自定义回收、转把和 TCS 配置与当前驾驶状态独立",
+                "1".equals(extras.get("customizeEnergyState")) && "6".equals(extras.get("customizeEnergyLevel"))
+                        && "4".equals(extras.get("customizeThrottleSensitivity")) && "0".equals(extras.get("customizeTcs"))
+                        && "0".equals(extras.get("energyRecovery")) && "2".equals(extras.get("energyLevel"))
+                        && "1".equals(extras.get("tcs")));
+        check("校时状态码 2 原样保留，不覆盖校时结果",
+                "2".equals(extras.get("syncTimeResultStatus")) && "已同步".equals(extras.get("syncTimeResult")));
+
+        extras.clear();
+        d[137] = (byte) ((2 << 6) | (7 << 3));
+        d[171] = (byte) 0x83;
+        d[172] = (byte) 0xFF;
+        repairChecksum(d);
+        TtpParser.decodeExtras(d, extras);
+        check("自定义开关 2 和档位 7 缺失，转把 0 保留",
+                !extras.containsKey("customizeEnergyState") && !extras.containsKey("customizeEnergyLevel")
+                        && "0".equals(extras.get("customizeThrottleSensitivity")));
+        check("校时结果 2 仍为同步失败，未上报的状态码保持缺失",
+                "同步失败".equals(extras.get("syncTimeResult")) && !extras.containsKey("syncTimeResultStatus"));
+
+        extras.clear();
+        d[137] = 0x07;
+        d[172] = (byte) 0xFC;
+        repairChecksum(d);
+        TtpParser.decodeExtras(d, extras);
+        check("自定义开关、档位及校时状态码的零值保留，转把 7 缺失",
+                "0".equals(extras.get("customizeEnergyState")) && "0".equals(extras.get("customizeEnergyLevel"))
+                        && !extras.containsKey("customizeThrottleSensitivity") && "0".equals(extras.get("syncTimeResultStatus")));
     }
 
     public static void main(String[] args) throws Exception {
@@ -165,6 +210,11 @@ public class TtpParserTest {
         repairChecksum(bad);
         check("总里程是 0 的包不当作有效数据", TtpParser.decodeYd(bad, s) && !s.valid);
         bad = a.clone();
+        bad[Protocol.YD_OFF_TRIP] = bad[Protocol.YD_OFF_TRIP + 1] = (byte) 0xFF;
+        repairChecksum(bad);
+        check("单次里程缺失时保留有效总里程，不显示成零", TtpParser.decodeYd(bad, s)
+                && s.valid && !s.tripKnown() && s.trip == TtpParser.UNKNOWN && s.odo == 2865.4);
+        bad = a.clone();
         bad[Protocol.YD_OFF_SOC] = (byte) 0xCB;   // 203 > 200，官方规则视为这一帧没带电量
         repairChecksum(bad);
         check("电量字节超过 200 视为没带，帧仍有效", TtpParser.decodeYd(bad, s) && !s.socKnown() && s.valid);
@@ -195,7 +245,7 @@ public class TtpParserTest {
                 TtpParser.unhex("").length == 0 && TtpParser.unhex(null).length == 0
                 && TtpParser.unhex("MOCK").length == 0 && TtpParser.unhex("59 44 zz").length == 2);
 
-        System.out.println("新协议的车况查询指令：");
+        System.out.println("新协议的 3E 控制指令与本地握手：");
         // 官方 App 2026-12-13 连车时发出的那一条，从系统蓝牙日志里原样存的
         byte[] official = load("official_cmd_status_20261213.txt"), built = Protocol.ydStatusQuery();
         check("自己拼出来的和官方 App 发的一模一样（37 字节）",
@@ -207,6 +257,118 @@ public class TtpParserTest {
         int sum3e = 0;
         for (int i = 2; i < built.length - 3; i++) sum3e += built[i] & 0xFF;
         check("校验位等于下标 2 到帧尾前一字节求和的低 8 位", (built[34] & 0xFF) == (sum3e & 0xFF));
+
+        check("3E 开机指令校验与参数吻合官方",
+                Arrays.equals(Protocol.toYd3E(Protocol.CMD_POWER_ON), Protocol.ydPowerOn())
+                        && (Protocol.ydPowerOn()[8] & 0xFF) == 0xC8 && (Protocol.ydPowerOn()[11] & 0xFF) == 0x02
+                        && (Protocol.ydPowerOn()[34] & 0xFF) == 0x11);
+        check("3E 关机/锁车/解锁/寻车/开座垫校验位全吻合官方",
+                (Protocol.toYd3E(Protocol.CMD_POWER_OFF)[34] & 0xFF) == 0x12
+                        && (Protocol.toYd3E(Protocol.CMD_LOCK)[34] & 0xFF) == 0x0F
+                        && (Protocol.toYd3E(Protocol.CMD_UNLOCK)[34] & 0xFF) == 0x10
+                        && (Protocol.toYd3E(Protocol.CMD_FIND)[10] & 0xFF) == 0xFD
+                        && (Protocol.toYd3E(Protocol.CMD_FIND)[34] & 0xFF) == 0x0C
+                        && (Protocol.toYd3E(Protocol.CMD_CUSHION)[11] & 0xFF) == 0x07
+                        && (Protocol.toYd3E(Protocol.CMD_CUSHION)[34] & 0xFF) == 0x16
+                        && Protocol.toYd3E(Protocol.CMD_ODO_RESET) == null
+                        && Arrays.equals(Protocol.toYd3E(built), built));
+
+        byte[] randV1Ext = TtpParser.unhex("CE 45 C1 00 00 00 00 00 00 1A 02 00 00 07");
+        check("挑战判定：协议 V1、无需云端 Token",
+                Protocol.isYadeaProtocolV1(randV1Ext) && !Protocol.requiresTokenAuth(randV1Ext));
+        byte[] randToken = randV1Ext.clone();
+        randToken[13] = 0x18;
+        check("挑战判定：要求云端 Token 的车型能正确识别", Protocol.requiresTokenAuth(randToken));
+        byte[] randLegacy = randV1Ext.clone();
+        randLegacy[9] = 65;
+        randLegacy[10] = 5;
+        check("挑战判定：老协议识别正确", !Protocol.isYadeaProtocolV1(randLegacy));
+
+        // 合成 MAC 验算：seed = 0xCE45C1 | 0x0C071E = 0xCE47DF
+        // AA BB CC ^ CE 47 DF = 64 FC 13; 11 22 33 ^ CE 47 DF = DF 65 EC
+        byte[] hs16 = Protocol.buildHandshake("AA:BB:CC:11:22:33", randV1Ext, 12, 7, 30);
+        check("本地握手 16 字节扩展格式逐字节精确",
+                Arrays.equals(hs16, TtpParser.unhex("CE 47 DF 64 FC 13 DF 65 EC 41 07 01 10 00 10 47")));
+        byte[] randV1Std = randV1Ext.clone();
+        randV1Std[13] = 0x06;
+        byte[] hs14 = Protocol.buildHandshake("AA:BB:CC:11:22:33", randV1Std, 12, 7, 30);
+        check("本地握手 14 字节标准 V1 格式逐字节精确",
+                Arrays.equals(hs14, TtpParser.unhex("CE 47 DF 64 FC 13 DF 65 EC 41 05 01 10 55")));
+        byte[] hs9 = Protocol.buildHandshake("AA:BB:CC:11:22:33", randLegacy, 12, 7, 30);
+        check("本地握手 9 字节老协议格式逐字节精确",
+                Arrays.equals(hs9, TtpParser.unhex("CE 47 DF 64 FC 13 DF 65 EC")));
+        check("非法 MAC 返回空，5A 96 00 识别为握手成功",
+                Protocol.buildHandshake("bad", randV1Ext, 12, 7, 30) == null
+                        && Protocol.isHandshakeOk(new byte[]{0x5A, (byte) 0x96, 0x00})
+                        && !Protocol.isHandshakeOk(new byte[]{0x5A, (byte) 0x96, 0x01}));
+
+        System.out.println("2A 帧扩展字段解码：");
+        checkSettings(o);
+        java.util.Map<String, String> exOn = new java.util.LinkedHashMap<>();
+        TtpParser.decodeExtras(o, exOn);
+        check("真车开机帧：版本、供应商码与 OTA 码正确",
+                "2.26".equals(exOn.get("protocolVersion"))
+                        && "1".equals(exOn.get("swPrimary")) && "9".equals(exOn.get("swSecondary"))
+                        && "30883".equals(exOn.get("supplierCode")) && "1387".equals(exOn.get("otaCode")));
+        check("真车开机帧：电源、驻车、钥匙、灯光与驾驶配置正确",
+                "已开机".equals(exOn.get("onOffStatus"))
+                        && "行驶就绪".equals(exOn.get("parking"))
+                        && "空闲".equals(exOn.get("whistleStatus"))
+                        && "1".equals(exOn.get("sideBraceSwitch"))
+                        && "1".equals(exOn.get("bleKey"))
+                        && "2 档".equals(exOn.get("bleKeyDistance"))
+                        && "1".equals(exOn.get("leaveAutoLock"))
+                        && "1".equals(exOn.get("autoHeadlight"))
+                        && "0".equals(exOn.get("energyRecovery"))
+                        && "2".equals(exOn.get("energyLevel"))
+                        && "1".equals(exOn.get("tcs"))
+                        && "1".equals(exOn.get("reversingSwitch"))
+                        && "1".equals(exOn.get("helpCarSwitch")));
+        check("真车开机帧：未上报的电气/故障/氛围灯字段保持缺失，无位复用误读",
+                !exOn.containsKey("voltage") && !exOn.containsKey("batteryTemperature")
+                        && !exOn.containsKey("faultCount") && !exOn.containsKey("ambient")
+                        && !exOn.containsKey("breathFreq") && !exOn.containsKey("headlight")
+                        && !exOn.containsKey("sideBrace"));
+
+        java.util.Map<String, String> exOff = new java.util.LinkedHashMap<>();
+        TtpParser.decodeExtras(n, exOff);
+        check("真车关机无电量帧：识别为已关机/撤防且不写入主电池电量",
+                "已关机".equals(exOff.get("onOffStatus"))
+                        && "已关机 / 撤防".equals(exOff.get("parking"))
+                        && !exOff.containsKey("socPB"));
+
+        boolean onOffRangesOk = true;
+        for (int code = 0; code <= 31; code++) {
+            byte[] f = n.clone();
+            f[78] = (byte) ((f[78] & 0xE0) | code);
+            repairChecksum(f);
+            java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+            TtpParser.decodeExtras(f, m);
+            String got = m.get("onOffStatus");
+            String exp = code <= 7 ? "已开机" : code <= 16 ? "已关机" : code < 31 ? ("状态 " + code) : null;
+            if (!java.util.Objects.equals(exp, got)) {
+                onOffRangesOk = false;
+                break;
+            }
+        }
+        check("电源状态码全区间映射：0..7 已开机、8..16（含状态 8/14）已关机、31 未上报", onOffRangesOk);
+
+        byte[] syn = o.clone();
+        syn[8] = (byte) 0xC2; // 驻车 (P 档)
+        syn[80] = (byte) 0xD0; syn[81] = 0x02; // 720 -> 72.0 V
+        syn[82] = (byte) 0x74; syn[83] = 0x27; // 10100 -> +10.0 A
+        syn[155] = (byte) 0xE2; syn[156] = 0x04; // 1250 -> 25.0 C
+        syn[89] = (byte) 0xE1; // faultCount = 1
+        syn[90] = (byte) 0xF2; // F2 双字节协议
+        syn[91] = 0x2C; syn[92] = 0x22; // 0x2C22
+        repairChecksum(syn);
+        java.util.Map<String, String> exSyn = new java.util.LinkedHashMap<>();
+        TtpParser.decodeExtras(syn, exSyn);
+        check("合成驻车、电气与 F2 故障帧换算准确",
+                "驻车 (P 档)".equals(exSyn.get("parking"))
+                        && "72.0".equals(exSyn.get("voltage")) && "10.0".equals(exSyn.get("current"))
+                        && "25.0".equals(exSyn.get("batteryTemperature"))
+                        && "1".equals(exSyn.get("faultCount")) && "0x2C22".equals(exSyn.get("faultCode0")));
 
         byte[] legacy = {0x07, 0x0C, (byte) 0x8D, 0x30, 0x3A, 0x4E, 0x02, 0x6C, 0x00, 0x7B, 0x00, 0x00, (byte) 0xD7};
         check("07 开头的旧帧不会被当成 YD 帧", !TtpParser.isYdFrame(legacy));

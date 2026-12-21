@@ -1,8 +1,5 @@
 package com.yadea.odo;
 
-import android.widget.LinearLayout;
-import android.widget.TextView;
-
 import com.yadea.odo.core.DeviceInfoCodec;
 import com.yadea.odo.data.DeviceInfo;
 import com.yadea.odo.data.TtpData;
@@ -16,7 +13,7 @@ public class StatusActivity extends BasePage {
 
     @Override
     protected void build(RowBuilder rb, TtpData data) {
-        // 车辆信息：来自车上标准的设备信息服务，是真实数据。下面各段还没有数据来源，显示 --
+        // 车辆信息来自标准设备信息服务；下方车身、钥匙、报警等字段来自 2A 车况回包，未上报的项显示 --
         rb.section("车辆信息");
         rb.card();
         info(rb, "型号", DeviceInfoCodec.MODEL);
@@ -33,31 +30,47 @@ public class StatusActivity extends BasePage {
         boolean has = DeviceInfo.hasData(this);
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US);
         rb.row(has ? "重新读取" : "在车旁点这里读取",
-                has ? "上次读取 " + f.format(new java.util.Date(DeviceInfo.time(this))) : "›",
+                has && DeviceInfo.time(this) > 0 ? "上次读取 " + f.format(new java.util.Date(DeviceInfo.time(this))) : "›",
                 getColor(com.yadea.odo.R.color.brand), v -> refreshInfo());
 
         rb.section("车身");
         rb.card();
+        rb.row("电源状态", data.get("onOffStatus", "--"));
         rb.row("驻车状态", data.get("parking", "--"));
-        rb.row("就绪", data.get("readyP", "--"));
-        rb.row("边撑", data.get("sideBrace", "--"));
+        rb.row("寻车状态", data.get("whistleStatus", "--"));
+        rb.row("边撑感应开关", data.switchText("sideBraceSwitch"));
+        rb.row("边撑状态", data.get("sideBrace", "--"));
         rb.row("坐垫感应", data.get("seatSensor", "--"));
         rb.row("尾箱门", data.get("trunkDoor", "--"));
-        rb.row("车身姿态", data.get("tilt", "--"));
-        rb.row("倾倒报警", data.get("tiltWarning", "未触发"));
+        rb.row("倾倒报警", data.get("tiltWarning"));
+        rb.row("时间同步", data.get("syncTimeResult", "--"));
 
-        rb.section("车锁");
+        rb.section("钥匙与车锁");
         rb.card();
+        rb.row("蓝牙靠近解锁", data.switchText("bleKey"));
+        rb.row("近场解锁档位", data.get("bleKeyDistance", "--"));
+        rb.row("关机模式", data.get("offMode", "--"));
+        rb.row("自动下电", data.switchText("autoPowerDown"));
+        rb.row("自动下电延时", data.get("autoPowerDownTime", "--"));
+        rb.row("离车自动落锁", data.switchText("leaveAutoLock"));
+        rb.row("离车落锁延时", data.get("leaveAutoLockTime", "--"));
+        rb.row("密码解锁", data.get("passwordUnlock", "--"));
+        rb.row("机械钥匙", data.get("realKey", "--"));
         rb.row("机械锁", data.get("mechanicalLock", "--"));
         rb.row("电子手把锁", data.get("eleHandleLock", "--"));
-        rb.row("密码解锁", data.get("passwordUnlock", "--"));
-        rb.switchRow("离车自动锁", on("leaveAutoLock"), connected(), v -> send("leaveAutoLock"));
-        rb.row("挂失状态", data.get("reportLoss", "正常"));
+        rb.row("挂失状态", data.get("reportLoss"));
+
+        rb.section("报警");
+        rb.card();
+        rb.row("后装报警音", data.switchText("alarmSound"));
+        rb.row("报警灵敏度", data.get("alarmSensitivity", "--"));
+        rb.row("报警音量", data.get("alarmVolume", "--"));
+        rb.row("防拆报警", data.switchText("iotRemoveAlarm"));
 
         rb.section("座舱");
         rb.card();
-        rb.switchRow("坐垫供电", on("seatPower"), connected(), v -> send("seatPower"));
-        rb.switchRow("坐垫加热", on("seatHeat"), connected(), v -> send("seatHeat"));
+        rb.row("坐垫供电", data.switchText("seatPower"));
+        rb.row("坐垫加热", data.switchText("seatHeat"));
         rb.row("加热档位", data.get("seatHeatLevel", "--"));
 
         rb.section("网络");
@@ -65,7 +78,7 @@ public class StatusActivity extends BasePage {
         rb.row("GPS", data.get("gpsStatus", "--"));
         rb.row("蜂窝", data.get("gsmStatus", "--"));
         rb.row("WiFi", data.get("wifiStatus", "--"));
-        rb.row("IoT 模块", data.get("iotStatus", "未配备"));
+        rb.row("IoT 模块", data.get("iotStatus"));
     }
 
     /** 车辆信息的一项。没读到过显示 -- */
@@ -77,32 +90,14 @@ public class StatusActivity extends BasePage {
     /** 重新读一次车辆信息。要连一次车，所以人得在车旁 */
     private void refreshInfo() {
         if (com.yadea.odo.core.SyncManager.get().busy()) { toast("正在同步，稍后再点"); return; }
-        DeviceInfo.clear(this);
+        long previous = DeviceInfo.time(this);
         toast("正在读取，请在车旁等几秒");
-        com.yadea.odo.core.SyncManager.get().sync(this, (ok, msg, snap) -> runOnUiThread(() -> {
-            toast(ok ? (DeviceInfo.hasData(this) ? "车辆信息已读取" : "连上了，但车上没有可读的车辆信息")
-                    : "没读到：" + msg);
+        com.yadea.odo.core.SyncManager.get().refreshInfo(this, (ok, msg, snap) -> runOnUiThread(() -> {
+            boolean updated = DeviceInfo.time(this) != previous;
+            String info = updated ? "车辆信息已更新" : "未读到新的车辆信息";
+            toast(info + (ok ? "" : "，车况同步失败"));
             rebuildPage();
             refreshBadge();
         }));
-    }
-
-    private boolean connected() {
-        return "已连接".equals(com.yadea.odo.data.OdoStore.state(this));
-    }
-
-    private boolean on(String key) {
-        String v = data.get(key, "0");
-        return "1".equals(v) || "true".equalsIgnoreCase(v) || "开".equals(v);
-    }
-
-    private int idx(String key, int def) {
-        try { return Integer.parseInt(data.get(key, String.valueOf(def))); }
-        catch (Exception e) { return def; }
-    }
-
-    private void send(String what) {
-        if (!connected()) { toast("请先连接车辆"); return; }
-        toast("已发送：" + what);
     }
 }

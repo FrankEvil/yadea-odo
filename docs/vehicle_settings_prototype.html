@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雅迪里程 · 车辆设置页（顶部精简方案对比）</title>
+<style>
+/* 100% 严格取自 app/src/main/res/values/colors.xml & res/drawable/*.xml */
+:root {
+  --brand: #FF6A00;
+  --brand-soft: #FFF2E8;       /* pill_bg.xml */
+  --settings-action: #AC4500;  /* vehicle_settings.xml */
+  --bg: #F3F4F6;               /* colors.xml bg */
+  --card: #FFFFFF;             /* card_bg.xml */
+  --fill: #F7F8FA;             /* fill_bg.xml */
+  --text: #111318;             /* colors.xml text */
+  --text2: #6B7280;            /* colors.xml text2 */
+  --text3: #9CA3AF;            /* colors.xml text3 */
+  --line: #EEF0F4;             /* colors.xml line */
+  --ok: #12B76A;               /* colors.xml ok */
+  --pill-ok: #E9F9F0;          /* pill_ok.xml */
+  --warn: #F79009;             /* colors.xml warn */
+  --err: #F04438;              /* colors.xml err */
+  --pill-err: #FEF3F2;         /* pill_err.xml */
+  --pill-mute: #EEF0F4;        /* pill_mute.xml */
+  --strip-bg: #EEF3F9;         /* TabsRenderer 首页 4 列指标条同款底色 */
+  --strip-div: #DCE5F0;        /* TabsRenderer vDiv 同款分割线 */
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: #E7ECF3;
+  color: var(--text);
+  font: 14px/1.42 -apple-system, BlinkMacSystemFont, "PingFang SC", "MiSans", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* 顶部工作台 */
+.workbench { max-width: 1080px; margin: 0 auto; padding: 18px 20px 10px; }
+.wb-bar {
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 11px 14px; background: rgba(255,255,255,0.88);
+  border: 1px solid #D8E0EB; border-radius: 16px;
+}
+.ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctrl-label { font-size: 12px; font-weight: 600; color: var(--text2); }
+.wb-seg { display: inline-flex; padding: 3px; background: var(--line); border-radius: 10px; gap: 2px; }
+.wb-seg button { padding: 5px 10px; font-size: 12px; border-radius: 8px; color: var(--text2); font-weight: 500; }
+.wb-seg button[aria-pressed="true"] {
+  background: #FFFFFF; color: var(--text); font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+.stage {
+  max-width: 1080px; margin: 0 auto; padding: 10px 20px 40px;
+  display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: start;
+}
+@media (max-width: 860px) { .stage { grid-template-columns: 1fr; justify-items: center; } }
+
+/* 手机画布：严格还原 activity_page.xml */
+.phone-frame {
+  width: var(--phone-w, 393px);
+  background: var(--bg);
+  border-radius: 38px;
+  border: 10px solid #1C212B;
+  box-shadow: 0 20px 48px rgba(17, 24, 39, 0.16);
+  overflow: hidden;
+  position: relative;
+  transition: width .2s ease;
+}
+.sys-bar {
+  height: 28px; padding: 6px 22px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; font-weight: 650; color: var(--text); background: var(--bg);
+}
+/* 严格对齐 activity_page.xml: height 52dp, paddingStart 12dp, paddingEnd 20dp */
+.page-header {
+  height: 52px; padding: 0 20px 0 12px;
+  display: flex; align-items: center; background: var(--bg);
+}
+.btn-back {
+  width: 36px; height: 36px; display: grid; place-items: center;
+  font-size: 24px; color: var(--text);
+}
+.tv-title {
+  flex: 1; margin-left: 4px;
+  font-size: 19px; font-weight: 700; color: var(--text);
+}
+/* 严格对齐 SnapshotUi.badge: pill_ok / pill_bg, 11sp bold, pad 10dp/5dp */
+.tv-badge {
+  padding: 5px 10px; border-radius: 100px;
+  font-size: 11px; font-weight: 700; line-height: 1.1;
+}
+.tv-badge.ok { background: var(--pill-ok); color: var(--ok); }
+.tv-badge.warn { background: var(--brand-soft); color: var(--brand); }
+.tv-badge.clickable { cursor: pointer; }
+.tv-badge.clickable:active { opacity: 0.78; }
+
+.scroll-body {
+  height: 708px; overflow-y: auto;
+  padding: 0 16px 32px;
+  scrollbar-width: thin;
+}
+.scroll-body::-webkit-scrollbar { width: 4px; }
+.scroll-body::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+
+/* 对齐 RowBuilder.section: 12sp bold text3 (#9CA3AF) */
+.rb-section {
+  font-size: 12px; font-weight: 700; color: var(--text3);
+  margin: 16px 6px 8px;
+}
+.rb-section.first {
+  margin-top: 4px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sec-refresh {
+  font-size: 12px; font-weight: 700; color: var(--settings-action);
+  padding: 2px 6px; border-radius: 8px;
+}
+.sec-refresh:disabled { opacity: 0.5; cursor: default; }
+
+/* 方案 1（无头卡直达）下的按需轻提示条：平时不占任何空间，仅在核对中/行驶锁定/待核对时出现 */
+.slim-notice {
+  margin: 2px 0 10px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  color: var(--settings-action);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slim-notice.warn {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+/* 方案 2：极简一行小横条 */
+.slim-bar {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 10px 12px 10px 15px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slim-bar-left {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+}
+.slim-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0;
+}
+.slim-dot.off { background: var(--text3); }
+.slim-dot.warn { background: var(--warn); }
+.slim-bar-title {
+  font-size: 13.5px; font-weight: 700; color: var(--text);
+  white-space: nowrap;
+}
+.slim-bar-sub {
+  font-size: 11.5px; color: var(--text3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 对齐 R.drawable.card_bg: 纯白 #FFFFFF, 圆角 22dp */
+.rb-card {
+  background: var(--card);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+/* 旧版头卡（仅供对比） */
+.hero-card {
+  background: linear-gradient(135deg, #EFF5FF 0%, #FAFCFF 52%, #FFFFFF 100%);
+  border: 1px solid #FFFFFF;
+  border-radius: 22px;
+  padding: 15px 15px 13px;
+}
+.hero-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hero-model { font-size: 16px; font-weight: 700; color: var(--text); }
+.hero-meta { font-size: 11.5px; color: var(--text2); margin-top: 3px; }
+.pill-action {
+  background: var(--brand-soft);
+  color: var(--settings-action);
+  font-size: 12px; font-weight: 700;
+  padding: 6px 13px; border-radius: 100px;
+  flex-shrink: 0;
+}
+.pill-action:disabled { opacity: 0.5; cursor: default; }
+.hero-strip {
+  margin-top: 12px;
+  background: var(--strip-bg);
+  border-radius: 12px;
+  padding: 9px 0;
+  display: flex; align-items: center;
+}
+.strip-cell { flex: 1; text-align: center; padding: 0 4px; }
+.strip-k { font-size: 10.5px; color: var(--text2); }
+.strip-v { font-size: 13px; font-weight: 700; color: var(--text); margin-top: 2px; }
+.strip-v.ok { color: var(--ok); }
+.strip-v.warn { color: var(--warn); }
+.strip-v.mute { color: var(--text2); }
+.strip-div { width: 1px; height: 24px; background: var(--strip-div); }
+.hero-notice {
+  margin-top: 10px; padding: 8px 12px; border-radius: 12px;
+  background: var(--brand-soft); color: var(--settings-action);
+  font-size: 11.5px; font-weight: 700;
+}
+
+/* 方案 C 磁贴区（品牌柔橙底） */
+.tile-card {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 12px;
+}
+.tile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.yd-tile {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 11px 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 70px;
+  transition: background .12s;
+}
+.yd-tile:active { opacity: 0.85; }
+.yd-tile.disabled-item { opacity: 0.58; }
+.yd-tile.is-on { background: var(--brand-soft); }
+.yd-tile.is-busy { background: var(--brand-soft); }
+
+.tile-row1 {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%;
+}
+.tile-title {
+  font-size: 13.5px; font-weight: 700; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.yd-pill {
+  font-size: 10.5px; font-weight: 700;
+  padding: 2.5px 8px; border-radius: 100px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.yd-pill.on { background: var(--brand); color: #FFFFFF; }
+.yd-pill.off { background: var(--pill-mute); color: var(--text2); }
+.yd-pill.busy { background: var(--brand-soft); color: var(--settings-action); }
+.yd-pill.miss { background: var(--pill-mute); color: var(--text3); }
+
+.tile-sub {
+  margin-top: 6px;
+  font-size: 11px; color: var(--text2);
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+}
+.tile-sub span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-more { font-size: 10.5px; color: var(--text3); flex-shrink: 0; }
+
+/* 列表行与分段 */
+.rb-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px;
+}
+.rb-row.clickable:active { background: var(--fill); }
+.rb-row.disabled-item { opacity: 0.58; }
+.rb-divider { height: 1px; background: var(--line); margin: 0 16px; }
+.rb-label-wrap { flex: 1; min-width: 0; }
+.rb-label { font-size: 14px; color: var(--text); }
+.rb-sub { font-size: 11.5px; color: var(--text3); margin-top: 2px; }
+.rb-val { font-size: 13px; font-weight: 700; color: var(--text2); flex-shrink: 0; }
+.rb-val.ok { color: var(--ok); }
+.rb-val.action { color: var(--settings-action); }
+
+.rb-seg-block { padding: 13px 16px 14px; }
+.rb-seg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rb-seg-title { font-size: 14px; color: var(--text); }
+.rb-seg-hint { font-size: 11.5px; color: var(--text3); }
+.rb-seg-track {
+  display: flex; background: var(--fill); padding: 3px; border-radius: 12px; gap: 4px;
+}
+.rb-seg-opt {
+  flex: 1; text-align: center; padding: 8px 0;
+  font-size: 12px; font-weight: 600; border-radius: 10px;
+  color: var(--text2); border: 1px solid transparent;
+}
+.rb-seg-opt.selected {
+  background: #FFFFFF; border-color: var(--line);
+  color: var(--text); font-weight: 700;
+}
+
+/* 原生 AlertDialog */
+.dlg-mask {
+  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.42);
+  display: none; align-items: center; justify-content: center; padding: 24px; z-index: 20;
+}
+.dlg-mask.show { display: flex; }
+.dlg-box {
+  width: 100%; background: #FFFFFF; border-radius: 22px;
+  padding: 20px 22px 14px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+}
+.dlg-title { font-size: 17px; font-weight: 700; color: var(--text); margin: 0 0 10px; }
+.dlg-msg { font-size: 14px; color: #374151; line-height: 1.55; white-space: pre-line; }
+.dlg-btns {
+  margin-top: 16px; display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+}
+.dlg-btns .spacer { flex: 1; }
+.dlg-btn {
+  padding: 8px 12px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 700; color: var(--settings-action);
+}
+.dlg-btn.muted { color: var(--text2); font-weight: 600; }
+.dlg-btn:hover { background: var(--fill); }
+
+.toast {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: rgba(17, 19, 24, 0.9); color: #fff;
+  padding: 8px 16px; border-radius: 100px; font-size: 12.5px;
+  white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 30;
+}
+.toast.show { opacity: 1; }
+
+/* 右侧说明 */
+.audit-card {
+  background: #FFFFFF; border-radius: 18px; padding: 16px 18px;
+  border: 1px solid #DCE3ED; font-size: 13px; color: #374151; line-height: 1.58;
+}
+.audit-card h2 { font-size: 15px; color: var(--text); margin: 0 0 8px; }
+.audit-card ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.audit-card code { background: var(--fill); padding: 1px 5px; border-radius: 5px; font-size: 12px; color: var(--settings-action); }
+</style>
+</head>
+<body>
+
+<div class="workbench">
+  <div class="wb-bar">
+    <div class="ctrl-group">
+      <span class="ctrl-label">顶部区域方案</span>
+      <div class="wb-seg" id="headBar">
+        <button data-head="none" aria-pressed="true">1. 无头卡直达（推荐）</button>
+        <button data-head="slim" aria-pressed="false">2. 极简一行横条</button>
+        <button data-head="legacy" aria-pressed="false">原工程头卡（对比）</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">模拟车况</span>
+      <div class="wb-seg" id="sceneBar">
+        <button data-scene="ready" aria-pressed="true">开机零速</button>
+        <button data-scene="off" aria-pressed="false">已关机</button>
+        <button data-scene="moving" aria-pressed="false">行驶 18km/h</button>
+        <button data-scene="unverified" aria-pressed="false">待核对</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">屏宽</span>
+      <div class="wb-seg" id="widthBar">
+        <button data-w="360" aria-pressed="false">360dp</button>
+        <button data-w="393" aria-pressed="true">393dp 小米14</button>
+        <button data-w="430" aria-pressed="false">430dp</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stage">
+  <!-- 手机真机画布 -->
+  <div class="phone-frame" id="phone">
+    <div class="sys-bar">
+      <span>18:28</span>
+      <span>5G · 92%</span>
+    </div>
+
+    <div class="page-header">
+      <button class="btn-back" title="返回">‹</button>
+      <div class="tv-title">车辆设置</div>
+      <button id="tvBadge" class="tv-badge ok clickable" title="点击刷新车况">● 已同步 ↻</button>
+    </div>
+
+    <div class="scroll-body" id="scrollRoot"></div>
+
+    <!-- 原生 AlertDialog -->
+    <div class="dlg-mask" id="dlgMask">
+      <div class="dlg-box">
+        <h3 class="dlg-title" id="dlgTitle"></h3>
+        <div class="dlg-msg" id="dlgMsg"></div>
+        <div class="dlg-btns" id="dlgBtns"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- 右侧方案对比说明 -->
+  <div style="display:grid;gap:14px">
+    <div class="audit-card">
+      <h2>顶部区域三种方案对比（点击上方按钮实时切换）</h2>
+      <ul>
+        <li><b>方案 1 · 无头卡直达（推荐）</b>：对齐官方雅迪 App 车辆设置页——彻底去掉生硬的 <code>A209 · Z110109</code> 工程代号与三列前置条件格子，点进来直接就是 <b>2×3 快捷磁贴 + 安防与声音</b>，一屏全收眼底。右上角状态胶囊（<code>● 已同步 ↻</code>）与分组标题右侧均可一键刷新；平时零干扰，仅在<b>正在下发核对、行驶锁定或上次未确认</b>时才在顶部浮出一行提示条（可切换上方「模拟车况」查看效果）。</li>
+        <li><b>方案 2 · 极简一行横条</b>：同样去掉全部工程版本号与三列格子，只保留一条 <code>44dp</code> 轻量白条展示 <code>电马儿 · 已开机 · 18:25 同步</code> 与右侧 <code>刷新 ↻</code> 胶囊。</li>
+        <li><b>顺带修复「状态 8」</b>：对齐官方 <code>VehicleService</code> 字节码规则，将车机 <code>onOffStatus</code> 的 <code>0..7</code> 统一映射为「已开机」、<code>8..16</code> 统一映射为「已关机」。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  headMode: 'none', // 'none' | 'slim' | 'legacy'
+  scene: 'ready',
+  refreshing: false,
+  changingKey: null,
+  unverifiedKey: null,
+  stamp: '18:25',
+  fullStamp: '12-20 18:25:12',
+  meterStamp: '12-20 16:42',
+  values: {
+    tcs: false,
+    range: true,
+    light: true,
+    walk: true,
+    descent: false,
+    hold: false,
+    alarm: true,
+    guard: 1,
+    volume: 1,
+    autoMeter: false
+  }
+};
+
+const TILES = [
+  { key: 'tcs', title: 'TCS 车身稳定', sub: v => v ? '牵引力辅助中' : '牵引力辅助已关',
+    detail: v => `控制湿滑或松软路面的牵引力稳定辅助。工作模式与自定义驾驶配置分开上报。\n\n工作模式码  ${v ? '0' : '1'}\n自定义 TCS 配置码  未上报`,
+    offMissing: true },
+  { key: 'range', title: '节能长续航', sub: v => v ? '当前：长续航' : '当前：性能模式',
+    detail: v => `切换节能长续航与性能模式。本车状态 0 为开启节能长续航，1 为性能模式。\n\n长续航状态码  ${v ? '0' : '1'}` },
+  { key: 'light', title: '自动大灯', sub: v => '环境光自动感应',
+    detail: v => `根据环境光自动控制大灯。自动开关与灯光亮灭分开上报。\n\n自动感应码  ${v ? '1' : '0'}\n大灯亮灯状态  关` },
+  { key: 'walk', title: '助力推行', sub: v => '零速换档辅助',
+    detail: v => `开启后满足零速换档条件可进入推行辅助。\n\n推行开关码  ${v ? '1' : '0'}\n推行模式码  0`,
+    offMissing: true },
+  { key: 'descent', title: '陡坡缓降', sub: v => '下坡辅助限速',
+    detail: v => `控制下坡辅助限速功能开关。此处显示开关状态，不代表此刻正在介入。\n\n缓降状态码  ${v ? '1' : '0'}`,
+    offMissing: true },
+  { key: 'hold', title: '坡道驻停', sub: v => '坡道防溜车辅助',
+    detail: v => `控制坡道驻车防溜车功能开关。此处显示开关状态，不代表此刻正在介入。\n\n驻停状态码  ${v ? '1' : '0'}`,
+    offMissing: true }
+];
+
+function isMissing(item) { return state.scene === 'off' && item.offMissing; }
+function busyAny() { return state.refreshing || state.changingKey !== null; }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+function closeDlg() { document.getElementById('dlgMask').classList.remove('show'); }
+
+function showDlg({ title, msg, posText = '知道了', onPos, negText, neutralText, onNeutral }) {
+  document.getElementById('dlgTitle').textContent = title;
+  document.getElementById('dlgMsg').textContent = msg;
+  const box = document.getElementById('dlgBtns');
+  box.innerHTML = '';
+  if (neutralText) {
+    const nb = document.createElement('button');
+    nb.className = 'dlg-btn muted';
+    nb.textContent = neutralText;
+    nb.onclick = () => { closeDlg(); if (onNeutral) onNeutral(); };
+    box.appendChild(nb);
+    const sp = document.createElement('div');
+    sp.className = 'spacer';
+    box.appendChild(sp);
+  }
+  if (negText) {
+    const cb = document.createElement('button');
+    cb.className = 'dlg-btn muted';
+    cb.textContent = negText;
+    cb.onclick = closeDlg;
+    box.appendChild(cb);
+  }
+  const pb = document.createElement('button');
+  pb.className = 'dlg-btn';
+  pb.textContent = posText;
+  pb.onclick = () => { closeDlg(); if (onPos) onPos(); };
+  box.appendChild(pb);
+  document.getElementById('dlgMask').classList.add('show');
+}
+
+function doRefresh() {
+  if (busyAny()) return;
+  state.refreshing = true;
+  render();
+  setTimeout(() => {
+    state.refreshing = false;
+    state.unverifiedKey = null;
+    if (state.scene === 'unverified') {
+      state.scene = 'ready';
+      document.querySelectorAll('#sceneBar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scene === 'ready')));
+    }
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    state.stamp = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    state.fullStamp = `12-20 ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    render();
+    toast('车况已刷新');
+  }, 850);
+}
+
+function runChange(key, apply) {
+  state.changingKey = key;
+  render();
+  setTimeout(() => {
+    state.changingKey = null;
+    const m = apply();
+    render();
+    toast(m);
+  }, 1150);
+}
+
+function clickTile(key) {
+  if (busyAny()) return;
+  const item = TILES.find(x => x.key === key);
+  if (state.unverifiedKey === key) { doRefresh(); return; }
+  if (isMissing(item)) {
+    showDlg({
+      title: `${item.title} · 未上报`,
+      msg: `${item.detail(state.values[key])}\n\n车辆关机或刚唤醒时可能未上报该项状态，请先开机并刷新后再设置。`,
+      neutralText: '刷新车况',
+      onNeutral: doRefresh
+    });
+    return;
+  }
+  if (state.scene === 'moving') { toast('请停车并确认车速为零后再设置'); return; }
+
+  const cur = state.values[key], target = !cur, act = target ? '开启' : '关闭';
+  if (key === 'tcs' && !target) {
+    showDlg({
+      title: '关闭 TCS 车身稳定？',
+      msg: '请确认是否关闭 TCS 车身稳定功能。',
+      negText: '取消',
+      posText: '关闭',
+      onPos: () => runChange(key, () => { state.values[key] = false; return 'TCS 车身稳定已关闭'; })
+    });
+    return;
+  }
+  runChange(key, () => {
+    state.values[key] = target;
+    return key === 'range'
+      ? (target ? '已开启节能长续航' : '已切换为性能模式')
+      : `${item.title}已${act}`;
+  });
+}
+
+function showTileDetail(key) {
+  const item = TILES.find(x => x.key === key);
+  const stTxt = isMissing(item) ? '未上报' : (state.values[key] ? '开' : '关');
+  showDlg({ title: `${item.title} · ${stTxt}`, msg: item.detail(state.values[key]) });
+}
+
+function clickAlarm() {
+  if (busyAny()) return;
+  if (state.scene === 'moving') { toast('请停车并确认车速为零后再设置'); return; }
+  const target = !state.values.alarm;
+  runChange('alarm', () => { state.values.alarm = target; return `报警音已${target ? '开启' : '关闭'}`; });
+}
+
+function clickSeg(key, idx) {
+  if (busyAny() || state.values[key] === idx) return;
+  if (state.scene === 'moving') { toast('请停车并确认车速为零后再设置'); return; }
+  const labels = key === 'guard' ? ['关机不设防', '关机自动设防'] : ['低档', '中档', '高档'];
+  const name = key === 'guard' ? '设防模式' : '车辆音量';
+  runChange(key, () => { state.values[key] = idx; return `${name}已设为${labels[idx]}`; });
+}
+
+function clickAutoMeter() {
+  state.values.autoMeter = !state.values.autoMeter;
+  render();
+  toast(state.values.autoMeter ? '已开启连车自动校时' : '已关闭连车自动校时');
+}
+
+function clickManualClock() {
+  if (busyAny()) return;
+  if (state.scene === 'moving') { toast('请停车并确认车速为零后再校时'); return; }
+  runChange('clock', () => {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    state.meterStamp = `12-20 ${p(d.getHours())}:${p(d.getMinutes())}`;
+    return '仪表时间已同步';
+  });
+}
+
+function clickReadonly(kind) {
+  if (kind === 'pwd') {
+    showDlg({
+      title: '密码解锁 · 已关闭',
+      msg: '仅展示车机上报状态（本车状态 0 与 2 均为已关闭）。密码校验依赖雅迪云端，本地应用保持只读以防车云状态失步。\n\n将打开雅迪 App 首页。回到本页后点刷新，可对比前后读数。',
+      neutralText: '打开雅迪 App',
+      onNeutral: () => toast('将打开雅迪 App 首页')
+    });
+  } else {
+    showDlg({
+      title: '离车定时关机 · 下电 开',
+      msg: '车况分别上报静止自动下电与离车自动落锁两套参数：\n\n自动下电  开（10 分钟）\n离车落锁  开（15 秒，编码 3）\n\n本车离车定时关机含多条云端配置分支且尚无实车写入样本，目前只读。',
+      neutralText: '打开雅迪 App',
+      onNeutral: () => toast('将打开雅迪 App 首页')
+    });
+  }
+}
+
+function render() {
+  const badge = document.getElementById('tvBadge');
+  if (state.refreshing || state.changingKey) {
+    badge.className = 'tv-badge warn';
+    badge.textContent = state.refreshing ? '● 读取中…' : '● 同步中';
+    badge.onclick = null;
+  } else {
+    badge.className = 'tv-badge ok clickable';
+    badge.textContent = state.headMode === 'none' ? '● 已同步 ↻' : '● 已同步';
+    badge.onclick = doRefresh;
+  }
+
+  const movCls = state.scene === 'moving' ? 'disabled-item' : '';
+  const pwrTxt = state.scene === 'off' ? '已关机' : '已开机';
+  let html = '';
+
+  // 按需提示文案（仅异常或正在下发时出现）
+  let noticeTxt = '';
+  let noticeWarn = false;
+  if (state.changingKey === 'clock') {
+    noticeTxt = '正在校准仪表时间并等待车机回执…';
+  } else if (state.changingKey) {
+    noticeTxt = '正在下发设置并等待连续 2 帧回读确认…';
+  } else if (state.scene === 'moving') {
+    noticeTxt = '车辆行驶中（18 km/h），请停车静止后再修改设置';
+    noticeWarn = true;
+  } else if (state.unverifiedKey) {
+    noticeTxt = '上次「TCS 车身稳定」未确认，请点击刷新核对车况';
+  }
+
+  // 1. 顶部区域根据所选方案渲染
+  if (state.headMode === 'none') {
+    if (noticeTxt) {
+      html += `<div class="slim-notice ${noticeWarn ? 'warn' : ''}"><span>${noticeTxt}</span></div>`;
+    }
+    html += `
+      <div class="rb-section first">
+        <span>骑行与灯光快捷设置</span>
+        <button class="sec-refresh" ${busyAny() ? 'disabled' : ''} onclick="doRefresh()">
+          ${state.refreshing ? '读取中…' : `${state.stamp} 同步 · 刷新 ↻`}
+        </button>
+      </div>`;
+  } else if (state.headMode === 'slim') {
+    const dotCls = state.scene === 'moving' ? 'warn' : state.scene === 'off' ? 'off' : '';
+    const statusDesc = state.scene === 'moving' ? '行驶中 18 km/h（锁定）' : `${pwrTxt} · ${state.stamp} 同步`;
+    html += `
+      <div class="slim-bar">
+        <div class="slim-bar-left">
+          <span class="slim-dot ${dotCls}"></span>
+          <span class="slim-bar-title">电马儿</span>
+          <span class="slim-bar-sub">${statusDesc}</span>
+        </div>
+        <button class="pill-action" ${busyAny() ? 'disabled' : ''} onclick="doRefresh()">
+          ${state.refreshing ? '读取中…' : '刷新 ↻'}
+        </button>
+      </div>`;
+    if (noticeTxt && state.scene !== 'moving') {
+      html += `<div class="slim-notice" style="margin-top:8px"><span>${noticeTxt}</span></div>`;
+    }
+    html += `<div class="rb-section">骑行与灯光快捷设置</div>`;
+  } else {
+    const pwrCls = state.scene === 'off' ? 'mute' : 'ok';
+    const spdTxt = state.scene === 'moving' ? '18 km/h' : '0 km/h';
+    const spdCls = state.scene === 'moving' ? 'warn' : '';
+    const rdyTxt = state.scene === 'moving' ? '行驶锁定' : state.scene === 'off' ? '部分待开机' : '静止可设';
+    const rdyCls = state.scene === 'moving' ? 'warn' : state.scene === 'off' ? 'mute' : 'ok';
+    html += `
+      <div class="hero-card">
+        <div class="hero-row1">
+          <div>
+            <div class="hero-model">A209  ·  Z110109</div>
+            <div class="hero-meta">协议 2.26 · 软件 1.9 · 最近 ${state.fullStamp}</div>
+          </div>
+          <button class="pill-action" ${busyAny() ? 'disabled' : ''} onclick="doRefresh()">
+            ${state.refreshing ? '读取中…' : '刷新 ↻'}
+          </button>
+        </div>
+        <div class="hero-strip">
+          <div class="strip-cell"><div class="strip-k">电源</div><div class="strip-v ${pwrCls}">${pwrTxt}</div></div>
+          <div class="strip-div"></div>
+          <div class="strip-cell"><div class="strip-k">当前车速</div><div class="strip-v ${spdCls}">${spdTxt}</div></div>
+          <div class="strip-div"></div>
+          <div class="strip-cell"><div class="strip-k">设置条件</div><div class="strip-v ${rdyCls}">${rdyTxt}</div></div>
+        </div>
+        ${noticeTxt && state.scene !== 'moving' ? `<div class="hero-notice">${noticeTxt}</div>` : ''}
+      </div>
+      <div class="rb-section">骑行与灯光快捷设置</div>`;
+  }
+
+  // 2. 2x3 磁贴区
+  html += `<div class="tile-card"><div class="tile-grid">`;
+  for (const t of TILES) {
+    const miss = isMissing(t);
+    const busy = state.changingKey === t.key;
+    const unv = state.unverifiedKey === t.key;
+    const on = state.values[t.key];
+    let pillCls = 'off', pillTxt = '关', tileCls = '';
+    if (busy) { pillCls = 'busy'; pillTxt = '核对中…'; tileCls = 'is-busy'; }
+    else if (unv) { pillCls = 'busy'; pillTxt = '待核对'; tileCls = 'is-busy'; }
+    else if (miss) { pillCls = 'miss'; pillTxt = '未上报'; }
+    else if (on) { pillCls = 'on'; pillTxt = '开'; tileCls = 'is-on'; }
+
+    html += `
+      <button class="yd-tile ${tileCls} ${movCls}" onclick="clickTile('${t.key}')">
+        <div class="tile-row1">
+          <span class="tile-title">${t.title}</span>
+          <span class="yd-pill ${pillCls}">${pillTxt}</span>
+        </div>
+        <div class="tile-sub">
+          <span>${miss ? '开机刷新后可设' : t.sub(on)}</span>
+          <span class="tile-more" onclick="event.stopPropagation();showTileDetail('${t.key}')">详情 ›</span>
+        </div>
+      </button>`;
+  }
+  html += `</div></div>`;
+
+  // 3. 安防与声音
+  html += `<div class="rb-section">安防与声音</div><div class="rb-card">`;
+  const alarmTxt = state.changingKey === 'alarm' ? '核对中…' : (state.values.alarm ? '开 · 设置  ›' : '关 · 设置  ›');
+  const alarmCls = state.changingKey === 'alarm' ? 'action' : (state.values.alarm ? 'ok' : '');
+  html += `
+    <div class="rb-row clickable ${movCls}" onclick="clickAlarm()">
+      <div class="rb-label-wrap">
+        <div class="rb-label">报警音</div>
+        <div class="rb-sub">后装提示音，关闭声音后触发报警仍锁电机</div>
+      </div>
+      <span class="rb-val ${alarmCls}">${alarmTxt}</span>
+    </div>
+    <div class="rb-divider"></div>`;
+
+  const gCur = state.values.guard;
+  html += `
+    <div class="rb-seg-block ${movCls}">
+      <div class="rb-seg-head">
+        <span class="rb-seg-title">设防模式</span>
+        <span class="rb-seg-hint">${state.changingKey === 'guard' ? '核对中…' : '关机后的默认偏好'}</span>
+      </div>
+      <div class="rb-seg-track">
+        ${['关机不设防', '关机自动设防'].map((opt, i) => `
+          <button class="rb-seg-opt ${gCur === i ? 'selected' : ''}" onclick="clickSeg('guard', ${i})">${opt}</button>
+        `).join('')}
+      </div>
+    </div>
+    <div class="rb-divider"></div>`;
+
+  const vCur = state.values.volume;
+  html += `
+    <div class="rb-seg-block ${movCls}">
+      <div class="rb-seg-head">
+        <span class="rb-seg-title">车辆音量</span>
+        <span class="rb-seg-hint">${state.changingKey === 'volume' ? '核对中…' : '报警器三档音量'}</span>
+      </div>
+      <div class="rb-seg-track">
+        ${['低', '中', '高'].map((opt, i) => `
+          <button class="rb-seg-opt ${vCur === i ? 'selected' : ''}" onclick="clickSeg('volume', ${i})">${opt}</button>
+        `).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  // 4. 智能仪表
+  html += `
+    <div class="rb-section">智能仪表</div>
+    <div class="rb-card">
+      <div class="rb-row clickable" onclick="clickAutoMeter()">
+        <div class="rb-label-wrap">
+          <div class="rb-label">蓝牙连接时自动校时</div>
+          <div class="rb-sub">近车连接且车速为零时自动同步一次</div>
+        </div>
+        <span class="rb-val ${state.values.autoMeter ? 'ok' : ''}">${state.values.autoMeter ? '已开启  ›' : '已关闭  ›'}</span>
+      </div>
+      <div class="rb-divider"></div>
+      <div class="rb-row clickable ${movCls}" onclick="clickManualClock()">
+        <div class="rb-label-wrap">
+          <div class="rb-label">手动校时</div>
+          <div class="rb-sub">上次成功回执 ${state.meterStamp}</div>
+        </div>
+        <span class="rb-val action">${state.changingKey === 'clock' ? '校时中…' : '同步手机时间  ›'}</span>
+      </div>
+    </div>`;
+
+  // 5. 只读状态
+  html += `
+    <div class="rb-section">只读状态</div>
+    <div class="rb-card">
+      <div class="rb-row clickable" onclick="clickReadonly('pwd')">
+        <div class="rb-label-wrap">
+          <div class="rb-label">密码解锁</div>
+          <div class="rb-sub">需雅迪云端同步校验密码</div>
+        </div>
+        <span class="rb-val">已关闭  ›</span>
+      </div>
+      <div class="rb-divider"></div>
+      <div class="rb-row clickable" onclick="clickReadonly('shutdown')">
+        <div class="rb-label-wrap">
+          <div class="rb-label">离车定时关机</div>
+          <div class="rb-sub">静止下电 10 分钟 · 离车落锁 15 秒</div>
+        </div>
+        <span class="rb-val">下电 开  ›</span>
+      </div>
+    </div>`;
+
+  document.getElementById('scrollRoot').innerHTML = html;
+}
+
+document.querySelectorAll('#headBar button').forEach(btn => {
+  btn.onclick = () => {
+    state.headMode = btn.dataset.head;
+    document.querySelectorAll('#headBar button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    render();
+  };
+});
+
+document.querySelectorAll('#sceneBar button').forEach(btn => {
+  btn.onclick = () => {
+    state.scene = btn.dataset.scene;
+    state.unverifiedKey = state.scene === 'unverified' ? 'tcs' : null;
+    document.querySelectorAll('#sceneBar button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    render();
+  };
+});
+
+document.querySelectorAll('#widthBar button').forEach(btn => {
+  btn.onclick = () => {
+    document.getElementById('phone').style.setProperty('--phone-w', btn.dataset.w + 'px');
+    document.querySelectorAll('#widthBar button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  };
+});
+
+render();
+</script>
+</body>
+</html>

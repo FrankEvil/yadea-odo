@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_wide_cream"
+    android:orientation="vertical"
+    android:paddingHorizontal="15dp"
+    android:paddingTop="4dp">
+
+    <include layout="@layout/widget_status"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_weight="18" />
+
+    <LinearLayout
+        android:id="@+id/wTop"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="56"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="64"
+            android:paddingEnd="7dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="59"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/wRange"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="46"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="14dp"
+                    android:autoSizeMaxTextSize="37sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:gravity="bottom"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.04"
+                    android:maxLines="1"
+                    android:text="-- km"
+                    android:textColor="#241F18"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/wBatteryIcon"
+                    android:layout_width="0dp"
+                    android:layout_height="14dp"
+                    android:layout_weight="15"
+                    android:layout_gravity="bottom"
+                    android:layout_marginBottom="8dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/wSoc"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="39"
+                    android:layout_marginStart="4dp"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="10dp"
+                    android:autoSizeMaxTextSize="19sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:gravity="bottom"
+                    android:paddingBottom="4dp"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.025"
+                    android:maxLines="1"
+                    android:text="--%"
+                    android:textColor="#087953"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/wDelta"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="41"
+                android:layout_marginTop="5dp"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8dp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:gravity="top"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="预计续航 · 本次 -- km"
+                android:textColor="#68513E" />
+        </LinearLayout>
+
+        <include layout="@layout/widget_wide_bike" />
+    </LinearLayout>
+
+    <include layout="@layout/widget_wide_cream_controls"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_weight="26" />
+</LinearLayout>

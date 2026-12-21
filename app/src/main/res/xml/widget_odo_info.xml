@@ -9,4 +9,4 @@
     android:previewLayout="@layout/widget_odo"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
-    android:description="@string/widget_label" />
+    android:description="@string/widget_ring_desc" />

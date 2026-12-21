@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系统选择器只读取 previewLayout 时也能看出圆环位置，不展示虚构电量。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="62dp"
+    android:height="62dp"
+    android:viewportWidth="62"
+    android:viewportHeight="62">
+    <path
+        android:strokeColor="#D4DDE8"
+        android:strokeWidth="5"
+        android:pathData="M31,3.5 A27.5,27.5 0,1 1,31,58.5 A27.5,27.5 0,1 1,31,3.5" />
+    <path
+        android:strokeColor="#8B9BAF"
+        android:strokeWidth="2.5"
+        android:pathData="M24,31 h6 M32,31 h6" />
+</vector>

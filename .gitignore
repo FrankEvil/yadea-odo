@@ -1,10 +1,12 @@
-# 构建缓存
+# 构建缓存与安装包产物（本地保留，不进仓库）
 build_standalone/
 .gradle/
 build/
+*.apk
 *.idsig
 
-# IDE
+# 系统与 IDE
+.DS_Store
 .idea/
 *.iml
 local.properties
@@ -12,5 +14,7 @@ local.properties
 # 原始逆向产物归档（体积大，不进仓库，单独备份）
 _archive/
 
-# 签名密钥（按需，本地保留）
+# 签名密钥（本地保留，切勿提交或丢失）
 debug.jks
+release.jks
+*.keystore

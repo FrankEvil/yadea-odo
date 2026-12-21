@@ -14,6 +14,7 @@ import com.yadea.odo.data.OdoStore;
 import com.yadea.odo.data.TtpData;
 import com.yadea.odo.ui.BasePage;
 import com.yadea.odo.ui.RowBuilder;
+import com.yadea.odo.ui.SnapshotUi;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -24,6 +25,13 @@ public class HistoryActivity extends BasePage {
 
     private final SimpleDateFormat fmt = new SimpleDateFormat("MM-dd HH:mm", Locale.US);
     private int rangeIdx = 0;
+    private long shownTime;
+
+    @Override
+    protected void onStoreChanged() {
+        super.onStoreChanged();
+        if (OdoStore.read(this).time != shownTime) rebuildPage();
+    }
 
     @Override
     protected String title() { return "记录"; }
@@ -31,6 +39,8 @@ public class HistoryActivity extends BasePage {
     @Override
     protected void build(RowBuilder rb, TtpData data) {
         OdoDb db = OdoDb.get(this);
+        OdoStore.Snap current = OdoStore.read(this);
+        shownTime = current.time;
 
         // 四格统计
         LinearLayout row1 = new LinearLayout(this);
@@ -38,8 +48,8 @@ public class HistoryActivity extends BasePage {
         row1.setPadding(0, 4, 0, 0);
         content.addView(row1, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        stat(row1, "今日里程", String.format(Locale.US, "%.1f", db.todayDelta()), "km");
-        stat(row1, "本周里程", String.format(Locale.US, "%.1f", db.weekDelta()), "km");
+        stat(row1, "今日里程", shownTime >= OdoDb.todayStart() ? distance(db.todayDelta()) : "--", "km");
+        stat(row1, "本周里程", shownTime >= OdoDb.weekStart() ? distance(db.weekDelta()) : "--", "km");
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -47,8 +57,8 @@ public class HistoryActivity extends BasePage {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp2.topMargin = 8;
         content.addView(row2, lp2);
-        stat(row2, "本月里程", String.format(Locale.US, "%.0f", db.monthDelta()), "km");
-        stat(row2, "累计里程", String.format(Locale.US, "%.1f", OdoStore.read(this).odo), "km");
+        stat(row2, "本月里程", shownTime >= OdoDb.monthStart() ? distance(db.monthDelta()) : "--", "km");
+        stat(row2, "累计里程", current.valid ? distance(current.odo) : "--", "km");
 
         // 趋势图
         rb.section("总里程趋势");
@@ -62,7 +72,7 @@ public class HistoryActivity extends BasePage {
         rb.section("明细");
         rb.card();
         rb.segRow("时间范围", new String[]{"今日", "本周", "本月", "全部"},
-                rangeIdx, i -> { rangeIdx = i; rebuild(); });
+                rangeIdx, i -> { rangeIdx = i; rebuildPage(); });
 
         long since = rangeIdx == 0 ? OdoDb.todayStart()
                 : rangeIdx == 1 ? OdoDb.weekStart()
@@ -76,12 +86,10 @@ public class HistoryActivity extends BasePage {
                 String delta = "";
                 if (i + 1 < rows.size()) {
                     double d = r.odo - rows.get(i + 1).odo;
-                    if (d > 0.05) delta = String.format(Locale.US, "  +%.1f", d);
+                    if (d > 0.05 && d <= OdoDb.MAX_STEP) delta = String.format(Locale.US, "  +%.1f", d);
                 }
                 rb.row(fmt.format(new Date(r.ts)),
-                        String.format(Locale.US, "%.1f km  %s%%%s", r.odo,
-                                r.soc == com.yadea.odo.core.TtpParser.UNKNOWN ? "--"
-                                        : String.format(Locale.US, "%.0f", r.soc), delta));
+                        String.format(Locale.US, "%.1f km  %s%s", r.odo, SnapshotUi.soc(r.soc), delta));
             }
         }
 
@@ -120,23 +128,18 @@ public class HistoryActivity extends BasePage {
 
     private int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
 
-    private void rebuild() {
-        content.removeAllViews();
-        rb = new RowBuilder(this, content);
-        build(rb, com.yadea.odo.data.TtpStore.read(this));
-        refreshBadge();
-    }
+    private static String distance(double km) { return String.format(Locale.US, "%.1f", km); }
 
     /** 简易折线图 */
     static class TrendView extends View {
-        private final OdoDb db;
+        private final List<OdoDb.Row> rows;
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         TrendView(android.content.Context c, OdoDb db) {
             super(c);
-            this.db = db;
+            rows = db.dailyTrend(30);
             line.setColor(0xFFFF6A00);
             line.setStrokeWidth(2.4f * c.getResources().getDisplayMetrics().density);
             line.setStyle(Paint.Style.STROKE);
@@ -150,12 +153,11 @@ public class HistoryActivity extends BasePage {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            List<OdoDb.Row> rows = db.dailyTrend(30);
             if (rows.size() < 2) {
                 Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                 p.setColor(0xFF9CA3AF);
                 p.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
-                canvas.drawText("数据不足，同步几次后显示趋势", 16, getHeight() / 2f, p);
+                canvas.drawText("至少需要两天的里程记录", 16, getHeight() / 2f, p);
                 return;
             }
             float w = getWidth(), h = getHeight(), pad = 12;

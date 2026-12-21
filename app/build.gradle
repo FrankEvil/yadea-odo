@@ -14,15 +14,6 @@ android {
         versionName "1.0.0"
     }
 
-    buildTypes {
-        debug {
-            // 调试页与演示数据注入入口在 debug 下开放
-        }
-        release {
-            minifyEnabled false
-        }
-    }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -31,15 +22,32 @@ android {
     signingConfigs {
         debug {
             storeFile file("../debug.jks")
-            storePassword "odoodo"
+            storePassword System.getenv("DEBUG_STORE_PASS") ?: "odoodo"
             keyAlias "odo"
-            keyPassword "odoodo"
+            keyPassword System.getenv("DEBUG_STORE_PASS") ?: "odoodo"
+        }
+        // 正式发布签名：release.jks 由 tools/make_release_keystore.sh 生成，切勿提交/丢失
+        release {
+            storeFile file("../release.jks")
+            storePassword System.getenv("RELEASE_STORE_PASS") ?: ""
+            keyAlias "odo"
+            keyPassword System.getenv("RELEASE_STORE_PASS") ?: ""
         }
     }
 
-    buildTypes.all { it.signingConfig = signingConfigs.debug }
+    buildTypes {
+        debug {
+            // 调试页与演示数据注入入口在 debug 下开放
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
 }
 
-// 本工程无第三方依赖，纯 Android SDK
+// 本地可选依赖（如高德定位 SDK jar）；无 Key 时自动降级至系统纯原生定位
 dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
 }

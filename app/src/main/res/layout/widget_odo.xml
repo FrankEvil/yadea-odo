@@ -3,133 +3,114 @@
     android:id="@+id/wRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/widget_wide_light"
     android:orientation="vertical"
-    android:background="@drawable/card_bg"
-    android:padding="16dp">
+    android:paddingHorizontal="15dp"
+    android:paddingTop="4dp">
 
-    <LinearLayout
+    <include layout="@layout/widget_status"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_height="4dp"
+        android:layout_weight="18" />
 
-        <TextView
-            android:id="@+id/wName"
+    <!-- 与其他横版共用定位、车图和底栏的对齐线。圆环占整卡宽度约 18%。 -->
+    <LinearLayout
+        android:id="@+id/wTop"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="56"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="我的车"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/text2" />
+            android:layout_height="match_parent"
+            android:layout_weight="64"
+            android:paddingEnd="6dp"
+            android:paddingBottom="3dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/wTime"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--:--"
-            android:textSize="10sp"
-            android:textColor="@color/text3" />
+            <ImageView
+                android:id="@+id/wSocRing"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="33"
+                android:src="@drawable/widget_ring_empty"
+                android:scaleType="fitCenter"
+                android:contentDescription="电量" />
 
-        <TextView
-            android:id="@+id/wRefresh"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/circle_brand"
-            android:gravity="center"
-            android:text="↻"
-            android:textSize="12sp"
-            android:textColor="@color/brand" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="67"
+                android:layout_marginStart="11dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wOdo"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="56"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="11dp"
+                    android:autoSizeMaxTextSize="27sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:gravity="bottom"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.035"
+                    android:maxLines="1"
+                    android:text="-- km"
+                    android:textColor="#162334"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="44"
+                    android:layout_marginTop="5dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/wDelta"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="42"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="7dp"
+                        android:autoSizeMaxTextSize="11.5sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:gravity="top"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="本次 --"
+                        android:textColor="#526173" />
+
+                    <TextView
+                        android:id="@+id/wRange"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="58"
+                        android:layout_marginStart="4dp"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="7dp"
+                        android:autoSizeMaxTextSize="11.5sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:gravity="top"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="续航 -- km"
+                        android:textColor="#526173" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <include layout="@layout/widget_wide_bike" />
     </LinearLayout>
 
-    <LinearLayout
+    <include layout="@layout/widget_controls"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="bottom"
-        android:layout_marginTop="2dp">
-
-        <TextView
-            android:id="@+id/wOdo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textSize="34sp"
-            android:textStyle="bold"
-            android:textColor="@color/text" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="5dp"
-            android:text="km"
-            android:textSize="12sp"
-            android:textColor="@color/text3" />
-
-        <TextView
-            android:id="@+id/wDelta"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:layout_marginBottom="4dp"
-            android:gravity="end"
-            android:text=""
-            android:textSize="10sp"
-            android:textColor="@color/brand" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="8dp"
-        android:paddingTop="9dp"
-        android:background="@null">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="电量 "
-            android:textSize="11sp"
-            android:textColor="@color/text3" />
-
-        <TextView
-            android:id="@+id/wSoc"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/text" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:text="续航 "
-            android:textSize="11sp"
-            android:textColor="@color/text3" />
-
-        <TextView
-            android:id="@+id/wRange"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/text" />
-
-        <TextView
-            android:id="@+id/wState"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:text="点我同步"
-            android:textSize="10sp"
-            android:textColor="@color/text3" />
-    </LinearLayout>
+        android:layout_height="4dp"
+        android:layout_weight="26" />
 </LinearLayout>

@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雅迪里程 · 全 App 19 个弹窗全量检阅稿（方案 A · 悬浮底部抽屉）</title>
+<style>
+/* 100% 严格对齐项目 colors.xml 色板 */
+:root {
+  --brand: #FF6A00;
+  --brand-soft: #FFF2E8;
+  --settings-action: #AC4500;
+  --bg: #F3F4F6;
+  --card: #FFFFFF;
+  --fill: #F7F8FA;
+  --text: #111318;
+  --text2: #6B7280;
+  --text3: #9CA3AF;
+  --line: #EEF0F4;
+  --ok: #12B76A;
+  --pill-ok: #E9F9F0;
+  --warn: #F79009;
+  --err: #F04438;
+  --pill-err: #FEF3F2;
+  --pill-mute: #EEF0F4;
+  --blue-soft: #EFF6FF;
+  --blue: #2563EB;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: #E5EAF2;
+  color: var(--text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* 顶部简洁导航条 */
+.topbar {
+  max-width: 1180px; margin: 0 auto; padding: 16px 20px 8px;
+}
+.topbar-inner {
+  background: rgba(255,255,255,0.92);
+  border: 1px solid #D5DFEC;
+  border-radius: 16px;
+  padding: 10px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between;
+}
+.tb-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tb-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.tb-count {
+  font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 100px;
+  background: var(--brand-soft); color: var(--settings-action);
+}
+.tb-right { display: flex; align-items: center; gap: 10px; }
+.nav-btn {
+  background: var(--fill); border: 1px solid #DCE3EE; border-radius: 10px;
+  padding: 6px 12px; font-size: 12.5px; font-weight: 700; color: var(--text);
+}
+.nav-btn:hover { background: #fff; border-color: var(--brand); color: var(--settings-action); }
+.wb-seg { display: inline-flex; padding: 3px; background: var(--line); border-radius: 10px; gap: 2px; }
+.wb-seg button { padding: 5px 10px; font-size: 12px; border-radius: 8px; color: var(--text2); font-weight: 600; }
+.wb-seg button[aria-pressed="true"] {
+  background: #FFFFFF; color: var(--text); font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* 左右双栏舞台 */
+.stage {
+  max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px;
+  display: grid; grid-template-columns: 393px 1fr; gap: 24px; align-items: start;
+}
+@media (max-width: 920px) { .stage { grid-template-columns: 1fr; justify-items: center; } }
+
+/* 左侧粘性手机画布 */
+.phone-sticky { position: sticky; top: 14px; }
+.phone {
+  width: 393px; height: 792px;
+  background: var(--bg);
+  border-radius: 40px;
+  border: 10px solid #1B202A;
+  box-shadow: 0 22px 52px rgba(17, 24, 39, 0.18);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sys-bar {
+  height: 28px; padding: 6px 22px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; font-weight: 650; color: var(--text);
+}
+.app-bar {
+  height: 50px; padding: 0 18px 0 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.app-bar-left { display: flex; align-items: center; gap: 4px; }
+.back-arrow { width: 32px; height: 32px; display: grid; place-items: center; font-size: 23px; }
+.app-title { font-size: 18.5px; font-weight: 700; }
+.app-badge {
+  padding: 5px 10px; border-radius: 100px;
+  background: var(--pill-ok); color: var(--ok);
+  font-size: 11px; font-weight: 700;
+}
+
+/* 底层真实上下文模拟 */
+.page-bg { flex: 1; padding: 6px 16px 24px; overflow: hidden; }
+.bg-card { background: #fff; border-radius: 22px; padding: 14px 16px; margin-bottom: 12px; }
+.bg-hero {
+  background: linear-gradient(135deg, #EFF5FF 0%, #FAFCFF 55%, #FFFFFF 100%);
+  border-radius: 22px; padding: 16px; margin-bottom: 12px;
+}
+.bg-odo { font-size: 30px; font-weight: 800; }
+.bg-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+.reopen-box { margin-top: 24px; text-align: center; }
+.reopen-btn {
+  background: var(--brand-soft); color: var(--settings-action);
+  padding: 9px 18px; border-radius: 100px; font-size: 13px; font-weight: 700;
+}
+
+/* =========================================================
+   方案 A：HyperOS 悬浮底部抽屉（全 App 19 个弹窗统一规范）
+   ========================================================= */
+.overlay {
+  position: absolute; inset: 0;
+  background: rgba(15, 20, 28, 0.44);
+  backdrop-filter: blur(1.5px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  z-index: 20;
+  transition: opacity .16s ease;
+}
+.overlay.hidden { opacity: 0; pointer-events: none; }
+.overlay.desktop-bg {
+  background: linear-gradient(160deg, rgba(30,41,59,0.58), rgba(15,23,42,0.72));
+}
+
+.sheet {
+  width: 100%;
+  max-height: 85%;
+  background: #FFFFFF;
+  border-radius: 26px;
+  padding: 10px 18px 18px;
+  box-shadow: 0 14px 42px rgba(15, 23, 42, 0.24);
+  display: flex;
+  flex-direction: column;
+  animation: slideUp .18s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes slideUp {
+  from { transform: translateY(22px); opacity: 0.65; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* 旧版对比模式 */
+.overlay[data-legacy="true"] {
+  align-items: center; padding: 26px; backdrop-filter: none;
+}
+.overlay[data-legacy="true"] .sheet {
+  border-radius: 3px; padding: 18px 20px 12px; max-height: 78%;
+}
+.overlay[data-legacy="true"] .sheet-handle { display: none; }
+
+.sheet-handle {
+  width: 36px; height: 4px; border-radius: 4px;
+  background: #E2E6EE; margin: 0 auto 12px; flex-shrink: 0;
+}
+.s-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 6px; flex-shrink: 0;
+}
+.s-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.s-badge-icon {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.s-badge-icon.warn { background: var(--brand-soft); color: var(--brand); }
+.s-badge-icon.danger { background: var(--pill-err); color: var(--err); }
+.s-badge-icon.info { background: var(--blue-soft); color: var(--blue); }
+.s-badge-icon.ok { background: var(--pill-ok); color: var(--ok); }
+
+.s-title { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.s-pill {
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 100px; flex-shrink: 0;
+}
+.s-pill.on { background: var(--brand-soft); color: var(--settings-action); }
+.s-pill.ok { background: var(--pill-ok); color: var(--ok); }
+.s-pill.off { background: var(--pill-mute); color: var(--text2); }
+
+.s-desc {
+  font-size: 13.5px; color: #4B5563; line-height: 1.56; margin: 4px 0 2px;
+}
+.s-body {
+  overflow-y: auto; margin-top: 8px; scrollbar-width: thin; padding-right: 1px;
+}
+.s-body::-webkit-scrollbar { width: 4px; }
+.s-body::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+
+/* 组件 A：分组图标网格（小部件 4 键 16 项） */
+.g-label { font-size: 11.5px; font-weight: 700; color: var(--text3); margin: 8px 2px 6px; }
+.g-label:first-child { margin-top: 0; }
+.act-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.act-chip {
+  background: var(--fill); border: 1.5px solid transparent; border-radius: 13px;
+  padding: 9px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  position: relative;
+}
+.act-chip svg { width: 20px; height: 20px; stroke: #1E293B; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.act-chip span { font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.act-chip.selected { background: var(--brand-soft); border-color: var(--brand); }
+.act-chip.selected svg { stroke: var(--brand); }
+.act-chip.selected span { color: var(--settings-action); font-weight: 700; }
+.act-chk { position: absolute; top: 3px; right: 5px; font-size: 9.5px; font-weight: 800; color: var(--brand); }
+
+/* 组件 B：选项卡片列表（单选 / 操作菜单 / 蓝牙设备列表） */
+.opt-list { display: grid; gap: 7px; }
+.opt-item {
+  width: 100%; text-align: left;
+  background: var(--fill); border: 1.5px solid transparent; border-radius: 14px;
+  padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.opt-item:active { opacity: 0.84; }
+.opt-title { font-size: 14px; font-weight: 650; color: var(--text); }
+.opt-sub { font-size: 11.5px; color: var(--text3); margin-top: 2px; }
+.opt-radio {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #CBD5E1;
+  display: grid; place-items: center; font-size: 11px; color: transparent; flex-shrink: 0;
+}
+.opt-arrow { font-size: 14px; color: var(--text3); font-weight: 700; flex-shrink: 0; }
+.opt-item.selected { background: var(--brand-soft); border-color: rgba(255,106,0,0.35); }
+.opt-item.selected .opt-title { color: var(--settings-action); font-weight: 700; }
+.opt-item.selected .opt-radio { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 800; }
+
+/* 组件 C：结构化键值卡 & 放电记录列表 */
+.kv-card {
+  background: var(--fill); border-radius: 14px; padding: 10px 14px;
+  display: grid; gap: 8px; margin-top: 6px;
+}
+.kv-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; gap: 8px; }
+.kv-k { color: var(--text2); }
+.kv-v { font-weight: 700; color: var(--text); text-align: right; }
+.kv-v.highlight { color: var(--ok); }
+.formula-pill {
+  margin-top: 8px; padding: 9px 12px; border-radius: 12px;
+  background: var(--brand-soft); color: var(--settings-action);
+  font-size: 12px; font-weight: 700; text-align: center;
+}
+.pass-list { display: grid; gap: 6px; }
+.pass-row {
+  background: var(--fill); border-radius: 12px; padding: 10px 13px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.pass-km { font-size: 14px; font-weight: 800; color: var(--text); }
+.pass-ts { font-size: 11.5px; color: var(--text2); }
+
+/* 组件 D：圆角输入框 & 多字段表单（改车名 / 调试协议参数） */
+.input-wrap {
+  margin-top: 6px; background: var(--fill); border: 1.5px solid var(--brand);
+  border-radius: 14px; padding: 10px 12px 10px 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.input-wrap input {
+  flex: 1; border: 0; outline: 0; background: transparent;
+  font-size: 15px; font-weight: 600; color: var(--text);
+}
+.clear-btn {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #D1D5DB; color: #fff; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center;
+}
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.f-item { display: flex; flex-direction: column; gap: 3px; }
+.f-item.full { grid-column: 1 / -1; }
+.f-lbl { font-size: 11px; font-weight: 600; color: var(--text2); }
+.f-inp {
+  background: var(--fill); border: 1px solid var(--line); border-radius: 10px;
+  padding: 7px 10px; font-size: 12px; font-family: ui-monospace, monospace; outline: 0;
+}
+.f-inp:focus { border-color: var(--brand); background: #fff; }
+
+/* 底部等宽胶囊按钮组 */
+.s-actions { display: flex; gap: 10px; margin-top: 15px; flex-shrink: 0; }
+.s-btn {
+  flex: 1; height: 44px; border-radius: 14px;
+  font-size: 14.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.s-btn:active { opacity: 0.82; }
+.s-btn.cancel { background: #F1F3F7; color: #374151; }
+.s-btn.primary { background: var(--brand); color: #FFFFFF; }
+.s-btn.soft { background: var(--brand-soft); color: var(--settings-action); }
+.s-btn.danger { background: var(--err); color: #FFFFFF; }
+
+/* 右侧：全 App 19 个弹窗目录检阅板 */
+.catalog { display: grid; gap: 14px; }
+.cat-group {
+  background: #FFFFFF; border-radius: 20px; padding: 14px 16px;
+  border: 1px solid #D7E0ED;
+}
+.cat-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cat-title { font-size: 13.5px; font-weight: 800; color: var(--text); }
+.cat-sub { font-size: 11.5px; color: var(--text3); }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 8px; }
+.cat-item {
+  text-align: left; padding: 10px 12px; border-radius: 13px;
+  background: var(--fill); border: 1.5px solid transparent;
+  display: flex; flex-direction: column; gap: 3px;
+  transition: all .12s;
+}
+.cat-item:hover { border-color: #CBD5E1; background: #FAFBFD; }
+.cat-item.active {
+  background: var(--brand-soft); border-color: var(--brand);
+}
+.cat-row1 { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cat-num {
+  font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 6px;
+  background: #E5E9F0; color: #475569;
+}
+.cat-item.active .cat-num { background: var(--brand); color: #fff; }
+.cat-seen { font-size: 10.5px; font-weight: 700; color: var(--ok); }
+.cat-name { font-size: 13px; font-weight: 700; color: var(--text); margin-top: 2px; }
+.cat-src { font-size: 11px; color: var(--text3); font-family: ui-monospace, monospace; }
+
+.toast {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: rgba(17, 19, 24, 0.92); color: #fff;
+  padding: 8px 16px; border-radius: 100px; font-size: 12.5px;
+  opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 40;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="tb-left">
+      <span class="tb-title">全 App 弹窗全量检阅台（方案 A · HyperOS 悬浮底部抽屉）</span>
+      <span class="tb-count" id="progressTag">当前 01 / 19</span>
+    </div>
+    <div class="tb-right">
+      <button class="nav-btn" onclick="step(-1)">◀ 上一个</button>
+      <button class="nav-btn" onclick="step(1)">下一个 ▶</button>
+      <div class="wb-seg" id="legacyBar">
+        <button data-leg="false" aria-pressed="true">新版方案 A</button>
+        <button data-leg="true" aria-pressed="false">旧版原样对比</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stage">
+  <!-- 左侧：固定手机实时预览画布 -->
+  <div class="phone-sticky">
+    <div class="phone">
+      <div class="sys-bar">
+        <span>20:50</span>
+        <span>5G · 88%</span>
+      </div>
+      <div class="app-bar" id="appBar">
+        <div class="app-bar-left">
+          <span class="back-arrow">‹</span>
+          <span class="app-title" id="bgTitle">雅迪里程</span>
+        </div>
+        <span class="app-badge">● 已同步</span>
+      </div>
+
+      <div class="page-bg" id="pageBg"></div>
+
+      <!-- 方案 A 底部悬浮抽屉遮罩 -->
+      <div class="overlay" id="overlay" data-legacy="false" onclick="if(event.target===this)closeSheet()">
+        <div class="sheet" id="sheetBox"></div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <!-- 右侧：全 App 全部 19 个弹窗清单（涵盖全部 22 处源码调用点） -->
+  <div class="catalog" id="catalogRoot"></div>
+</div>
+
+<script>
+const ICONS = {
+  power_on: '<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>',
+  power_off: '<path d="M6.5 7a8 8 0 1 0 11 0"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
+  lock: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-1.8"/>',
+  seat: '<path d="M4 15c3-4 9-5 16-2l-2 4H6z"/><path d="M7 19h10"/>',
+  find: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  tcs: '<path d="M12 3l7 3v5.5c0 4.5-3.1 8.3-7 9.5-3.9-1.2-7-5-7-9.5V6z"/><path d="M9 12.2l2.1 2.1 4.1-4.5"/>',
+  range: '<path d="M19 4c-8 0-13 4.5-13 11 0 2.8 2.2 5 5 5 6 0 9-5.5 8-16z"/><path d="M5 20c3.5-3.5 7-6.5 10.5-9.5"/>',
+  light: '<path d="M11 6H8a5 5 0 0 0 0 12h3z"/><path d="M15 8l5-1.5M15 12h5.5M15 16l5 1.5"/>',
+  walk: '<path d="M4 12h11M11 7.5L15.5 12 11 16.5"/><path d="M19.5 7v10"/>',
+  descent: '<path d="M3.5 19h17L4.5 10z"/><path d="M11 6l8 4.5M15.5 11.2L19 10.5l-1.2-3.3"/>',
+  hold: '<circle cx="12" cy="12" r="6"/><path d="M4.5 7.5a9 9 0 0 0 0 9M19.5 7.5a9 9 0 0 1 0 9"/><path d="M10.5 14.5v-5h2.1a1.5 1.5 0 0 1 0 3h-2.1"/>',
+  alarm: '<path d="M18 15v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+  guard: '<path d="M12 3l7 3v5.5c0 4.5-3.1 8.3-7 9.5-3.9-1.2-7-5-7-9.5V6z"/><path d="M12 9.5v4"/>',
+  volume: '<path d="M5 9.5h3.5l5-4v13l-5-4H5z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.8a7.5 7.5 0 0 1 0 10.4"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  bt: '<path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>',
+  pin: '<path d="M12 21s-7-5.8-7-11a7 7 0 1 1 14 0c0 5.2-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/>',
+  photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>',
+  widget: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/>'
+};
+
+const CTRL_ITEMS = [
+  { id: 'power_on', name: '开机' }, { id: 'power_off', name: '关机' },
+  { id: 'lock', name: '锁车' }, { id: 'unlock', name: '解锁' },
+  { id: 'seat', name: '座垫' }, { id: 'find', name: '寻车' }
+];
+const SET_ITEMS = [
+  { id: 'tcs', name: 'TCS' }, { id: 'range', name: '长续航' },
+  { id: 'light', name: '大灯' }, { id: 'walk', name: '推行' },
+  { id: 'descent', name: '缓降' }, { id: 'hold', name: '驻停' },
+  { id: 'alarm', name: '报警音' }, { id: 'guard', name: '设防' },
+  { id: 'volume', name: '音量' }, { id: 'clock', name: '校时' }
+];
+
+// 全 App 19 个独立弹窗完整目录（对应全部 22 处源码调用点）
+const GROUPS = [
+  {
+    group: '一、首页概览与绑定（4 个）',
+    sub: '覆盖 MainActivity 绑定、改名、换车图',
+    items: [
+      { id: 'bind_empty', num: '01', name: '未配对蓝牙设备引导', src: 'MainActivity:232', page: '概览' },
+      { id: 'bind_pick',  num: '02', name: '选择已配对爱车列表', src: 'MainActivity:272 / Debug:212', page: '概览' },
+      { id: 'edit_name',  num: '03', name: '自定义车辆名称输入', src: 'MainActivity:292', page: '概览' },
+      { id: 'bike_img',   num: '04', name: '更换 / 恢复默认车图', src: 'MainActivity:366 / Widget:370', page: '概览' }
+    ]
+  },
+  {
+    group: '二、记录页 · 能耗与续航（4 个）',
+    sub: '覆盖 TabsRenderer 与 EnergyMonitor 全部统计详情',
+    items: [
+      { id: 'range_calc', num: '05', name: '续航是怎么算的？', src: 'TabsRenderer:1197', page: '记录' },
+      { id: 'chg_cycle',  num: '06', name: '充电周期能耗详情卡', src: 'EnergyMonitor:161', page: '记录' },
+      { id: 'soc_band',   num: '07', name: '10% 电量区间放电列表', src: 'EnergyMonitor:154', page: '记录' },
+      { id: 'soc_empty',  num: '08', name: '电量区间暂无完整记录', src: 'EnergyMonitor:142', page: '记录' }
+    ]
+  },
+  {
+    group: '三、车辆设置与桌面确认（5 个）',
+    sub: '覆盖 VehicleSettingsActivity 全部详情分支与桌面防误触确认',
+    items: [
+      { id: 'tcs_off',     num: '09', name: '关闭 TCS 防滑确认（页内）', src: 'VehicleSettings:660', page: '车辆设置' },
+      { id: 'tcs_desktop', num: '10', name: '桌面点击关闭 TCS 确认', src: 'WidgetConfirmActivity:39', page: '手机桌面' },
+      { id: 'det_normal',  num: '11', name: '设置项详情（正常已上报）', src: 'VehicleSettings:757', page: '车辆设置' },
+      { id: 'det_missing', num: '12', name: '设置项详情（关机未上报）', src: 'VehicleSettings:771', page: '车辆设置' },
+      { id: 'det_readonly',num: '13', name: '只读设置详情（跳雅迪App）', src: 'VehicleSettings:776', page: '车辆设置' }
+    ]
+  },
+  {
+    group: '四、桌面小部件中心（2 个）',
+    sub: '覆盖 WidgetPickerActivity 4 键选配与桌面添加兜底',
+    items: [
+      { id: 'widget_slot', num: '14', name: '小部件 4 键 16 项图标选择', src: 'WidgetPicker:561', page: '桌面小部件' },
+      { id: 'widget_pin',  num: '15', name: '桌面添加未响应重试', src: 'WidgetPicker:587', page: '桌面小部件' }
+    ]
+  },
+  {
+    group: '五、「我的」与调试面板（5 个）',
+    sub: '覆盖同步频率、后台定位授权、危险清空与调试协议表单',
+    items: [
+      { id: 'freq_high',   num: '16', name: '开机骑行高频间隔单选', src: 'MainActivity:476', page: '我的' },
+      { id: 'freq_idle',   num: '17', name: '关机常规同步间隔单选', src: 'Main:493 / Mine:141', page: '我的' },
+      { id: 'bg_loc',      num: '18', name: '升级后台定位权限说明', src: 'MainActivity:580', page: '我的' },
+      { id: 'clear_db',    num: '19', name: '清空全部历史记录（危险）', src: 'Main:449 / Mine:153', page: '我的' },
+      { id: 'debug_params',num: '20', name: '蓝牙协议偏移参数表单', src: 'DebugActivity:353', page: '调试面板' }
+    ]
+  }
+];
+
+const FLAT = GROUPS.flatMap(g => g.items);
+
+const st = {
+  idx: 13, // 默认打开第 14 个（小部件 16 项图标网格），也可随时从 01 开始翻阅
+  open: true,
+  legacy: false,
+  seen: new Set([13]),
+  carName: '电马儿',
+  slotChosen: 'tcs',
+  highFreq: 0,
+  idleFreq: 1
+};
+
+function iconSvg(key, size = 18) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[key] || ''}</svg>`;
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+function closeSheet() { st.open = false; render(); }
+function selectIndex(i) {
+  st.idx = (i + FLAT.length) % FLAT.length;
+  st.seen.add(st.idx);
+  st.open = true;
+  render();
+}
+function step(delta) { selectIndex(st.idx + delta); }
+
+function renderBg(cur) {
+  const appBar = document.getElementById('appBar');
+  const bg = document.getElementById('pageBg');
+  document.getElementById('bgTitle').textContent = cur.page;
+
+  if (cur.id === 'tcs_desktop') {
+    appBar.style.display = 'none';
+    bg.innerHTML = `
+      <div style="padding-top:16px">
+        <div class="bg-card" style="background:rgba(255,255,255,0.94)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-size:24px;font-weight:800">3038.4 <span style="font-size:12px;color:var(--text2)">km</span></div><div class="bg-sub">预计续航 ~48 km · 本次 3.2 km</div></div>
+            <div style="font-size:22px;font-weight:800;color:var(--ok)">82%</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:12px;font-weight:700">
+            <span style="color:var(--brand)">开机</span>
+            <span style="color:var(--brand)">TCS</span>
+            <span>座垫</span>
+            <span>寻车</span>
+          </div>
+        </div>
+        <div class="reopen-box"><button class="reopen-btn" onclick="st.open=true;render()">重新弹出「${cur.name}」</button></div>
+      </div>`;
+    return;
+  }
+
+  appBar.style.display = 'flex';
+  bg.innerHTML = `
+    <div class="bg-hero">
+      <div style="font-size:12px;color:var(--text2);font-weight:700">当前检阅弹窗 ${cur.num} / 20</div>
+      <div style="font-size:17px;font-weight:800;margin-top:4px">${cur.name}</div>
+      <div class="bg-sub">所在位置：${cur.page}（${cur.src}）</div>
+    </div>
+    <div class="reopen-box">
+      <button class="reopen-btn" onclick="st.open=true;render()">点击重新弹出此弹窗</button>
+    </div>`;
+}
+
+function buildModernContent(id) {
+  const h = `<div class="sheet-handle"></div>`;
+  switch (id) {
+    case 'bind_empty':
+      return `${h}
+        <div class="s-head"><div class="s-title-wrap">
+          <div class="s-badge-icon info">${iconSvg('bt')}</div>
+          <div class="s-title">还没有已配对车辆</div>
+        </div></div>
+        <div class="s-desc">请先在系统蓝牙设置中与车机配对（或先用雅迪官方 App、小米车钥匙连接一次），配对成功后再回来选车。</div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">取消</button>
+          <button class="s-btn primary" onclick="closeSheet();toast('跳转系统蓝牙设置')">去蓝牙设置</button>
+        </div>`;
+
+    case 'bind_pick':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">选择你的爱车</div>
+          <span class="s-pill ok">已配对 2 台</span>
+        </div>
+        <div class="s-desc">点击车辆即可完成本地绑定并立即读取车况：</div>
+        <div class="s-body"><div class="opt-list">
+          <button class="opt-item selected" onclick="closeSheet();toast('已绑定 YD_G26II-M')">
+            <div><div class="opt-title">YD_G26II-M（推荐雅迪车机）</div><div class="opt-sub">DC:0D:30:XX:XX:XX · 蓝牙钥匙设备</div></div>
+            <span class="opt-arrow">绑定 ›</span>
+          </button>
+          <button class="opt-item" onclick="closeSheet();toast('已绑定 Xiaomi Buds 4')">
+            <div><div class="opt-title">Xiaomi Buds 4 Pro</div><div class="opt-sub">AC:12:9F:XX:XX:XX · 其它蓝牙设备</div></div>
+            <span class="opt-arrow">›</span>
+          </button>
+        </div></div>
+        <div class="s-actions"><button class="s-btn cancel" onclick="closeSheet()">稍后</button></div>`;
+
+    case 'edit_name':
+      return `${h}
+        <div class="s-head"><div class="s-title">自定义车辆名称</div></div>
+        <div class="s-desc">将同步展示在首页概览、常驻通知与桌面小部件上。</div>
+        <div class="input-wrap">
+          <input id="inpCarName" value="${st.carName}" placeholder="例如：电马儿 或 G26II-M">
+          <button class="clear-btn" onclick="const i=document.getElementById('inpCarName');i.value='';i.focus()">×</button>
+        </div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">取消</button>
+          <button class="s-btn primary" onclick="st.carName=(document.getElementById('inpCarName').value||'我的车').trim();closeSheet();toast('已保存：'+st.carName)">保存名称</button>
+        </div>`;
+
+    case 'bike_img':
+      return `${h}
+        <div class="s-head"><div class="s-title-wrap">
+          <div class="s-badge-icon warn">${iconSvg('photo')}</div>
+          <div class="s-title">更换车辆图片</div>
+        </div></div>
+        <div class="s-body"><div class="opt-list">
+          <button class="opt-item" onclick="closeSheet();toast('打开系统相册选图')">
+            <div><div class="opt-title">从相册重新选择</div><div class="opt-sub">支持透明底 PNG 或实拍爱车照片</div></div>
+            <span class="opt-arrow">›</span>
+          </button>
+          <button class="opt-item" onclick="closeSheet();toast('已恢复默认 G26II-M 车图')">
+            <div><div class="opt-title">恢复默认车图（G26II-M）</div><div class="opt-sub">还原内置高清矢量车型图</div></div>
+            <span class="opt-arrow">›</span>
+          </button>
+        </div></div>
+        <div class="s-actions"><button class="s-btn cancel" onclick="closeSheet()">取消</button></div>`;
+
+    case 'range_calc':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">续航是怎么算的？</div>
+          <span class="s-pill ok">近 30 天实测</span>
+        </div>
+        <div class="formula-pill">累计行驶里程 ÷ 累计掉电百分点 × 当前剩余电量%</div>
+        <div class="kv-card">
+          <div class="kv-row"><span class="kv-k">有效放电样本</span><span class="kv-v">8 段（共行驶 142.6 km）</span></div>
+          <div class="kv-row"><span class="kv-k">累计实测掉电</span><span class="kv-v">264%（每 10% 跑 5.40 km）</span></div>
+          <div class="kv-row"><span class="kv-k">当前剩余电量 82%</span><span class="kv-v highlight">预计可骑 ~44 km</span></div>
+        </div>
+        <div class="s-desc" style="font-size:12px;margin-top:8px">每段至少行驶 1 km、掉电 ≥ 5% 才纳入统计；优先采用近 30 天真实骑行表现，样本不足时自动回退全历史。</div>
+        <div class="s-actions"><button class="s-btn primary" onclick="closeSheet()">知道了</button></div>`;
+
+    case 'chg_cycle':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">本次充电后</div>
+          <span class="s-pill ok">进行中</span>
+        </div>
+        <div class="kv-card">
+          <div class="kv-row"><span class="kv-k">统计时段</span><span class="kv-v">12-18 08:30 → 12-20 19:12</span></div>
+          <div class="kv-row"><span class="kv-k">电量变化</span><span class="kv-v">98% → 42%（消耗 56%）</span></div>
+          <div class="kv-row"><span class="kv-k">实际行驶</span><span class="kv-v">30.8 km</span></div>
+          <div class="kv-row"><span class="kv-k">周期能耗折算</span><span class="kv-v highlight">5.50 km / 10%电（满电 ~55 km）</span></div>
+        </div>
+        <div class="s-actions"><button class="s-btn primary" onclick="closeSheet()">关闭</button></div>`;
+
+    case 'soc_band':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">80% → 70% 电量区间</div>
+          <span class="s-pill on">共 4 次 · 均值 5.65 km</span>
+        </div>
+        <div class="s-body"><div class="pass-list">
+          <div class="pass-row"><span class="pass-km">5.80 km</span><span class="pass-ts">12-19 08:42 → 09:05</span></div>
+          <div class="pass-row"><span class="pass-km">5.50 km</span><span class="pass-ts">12-16 18:10 → 18:34</span></div>
+          <div class="pass-row"><span class="pass-km">5.70 km</span><span class="pass-ts">12-13 09:02 → 09:26</span></div>
+          <div class="pass-row"><span class="pass-km">5.60 km</span><span class="pass-ts">12-10 17:50 → 18:15</span></div>
+        </div></div>
+        <div class="s-actions"><button class="s-btn primary" onclick="closeSheet()">关闭</button></div>`;
+
+    case 'soc_empty':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">20% → 10% 电量区间</div>
+          <span class="s-pill off">暂无完整记录</span>
+        </div>
+        <div class="s-desc">需要在同一次放电过程中先后实测到 <b>20%</b> 与 <b>10%</b> 边界读数才计入统计；中途充电或缺边界读数时不插值估算。</div>
+        <div class="s-actions"><button class="s-btn primary" onclick="closeSheet()">知道了</button></div>`;
+
+    case 'tcs_off':
+    case 'tcs_desktop':
+      return `${h}
+        <div class="s-head"><div class="s-title-wrap">
+          <div class="s-badge-icon warn">${iconSvg('tcs')}</div>
+          <div class="s-title">关闭 TCS 车身稳定？</div>
+        </div></div>
+        <div class="s-desc">请确认是否关闭 TCS 车身稳定功能（关闭后湿滑路面加速不再介入防滑辅助）。</div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">取消</button>
+          <button class="s-btn primary" onclick="closeSheet();toast('已下发关闭 TCS')">确认关闭</button>
+        </div>`;
+
+    case 'det_normal':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">TCS 车身稳定</div>
+          <span class="s-pill on">当前：开</span>
+        </div>
+        <div class="s-desc">控制湿滑或松软路面的牵引力稳定辅助。工作模式与自定义驾驶配置分开上报。</div>
+        <div class="kv-card">
+          <div class="kv-row"><span class="kv-k">工作模式码</span><span class="kv-v">0（本车 0=开，1=关）</span></div>
+          <div class="kv-row"><span class="kv-k">自定义 TCS 配置码</span><span class="kv-v">未上报</span></div>
+        </div>
+        <div class="s-actions"><button class="s-btn primary" onclick="closeSheet()">知道了</button></div>`;
+
+    case 'det_missing':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">助力推行</div>
+          <span class="s-pill off">未上报</span>
+        </div>
+        <div class="s-desc">开启后满足零速换档条件可进入推行辅助。最近一次车况未上报此项状态（关机或刚唤醒时可能缺报），请先开机并刷新后再设置。</div>
+        <div class="kv-card">
+          <div class="kv-row"><span class="kv-k">推行开关码</span><span class="kv-v">未上报</span></div>
+          <div class="kv-row"><span class="kv-k">推行模式码</span><span class="kv-v">0</span></div>
+        </div>
+        <div class="s-actions">
+          <button class="s-btn soft" onclick="closeSheet();toast('正在重读车况…')">刷新车况</button>
+          <button class="s-btn primary" onclick="closeSheet()">知道了</button>
+        </div>`;
+
+    case 'det_readonly':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">离车定时关机</div>
+          <span class="s-pill on">只读 · 下电 开</span>
+        </div>
+        <div class="s-desc">车况分别上报静止自动下电与离车自动落锁两套参数，因含多条云端联动配置分支，本地应用保持安全只读：</div>
+        <div class="kv-card">
+          <div class="kv-row"><span class="kv-k">静止自动下电</span><span class="kv-v">开（10 分钟）</span></div>
+          <div class="kv-row"><span class="kv-k">离车自动落锁</span><span class="kv-v">开（15 秒，状态码 3）</span></div>
+        </div>
+        <div class="s-actions">
+          <button class="s-btn soft" onclick="closeSheet();toast('将拉起雅迪官方 App')">打开雅迪 App</button>
+          <button class="s-btn primary" onclick="closeSheet()">知道了</button>
+        </div>`;
+
+    case 'widget_slot': {
+      const chip = it => `
+        <button class="act-chip ${it.id === st.slotChosen ? 'selected' : ''}" onclick="st.slotChosen='${it.id}';closeSheet();toast('已设为「${it.name}」')">
+          ${it.id === st.slotChosen ? '<span class="act-chk">✓</span>' : ''}
+          <svg viewBox="0 0 24 24">${ICONS[it.id]}</svg>
+          <span>${it.name}</span>
+        </button>`;
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">选择「位置 2」快捷功能</div>
+          <span class="s-pill on">16 项可选</span>
+        </div>
+        <div class="s-body">
+          <div class="g-label">基础控车（6 项）</div>
+          <div class="act-grid">${CTRL_ITEMS.map(chip).join('')}</div>
+          <div class="g-label" style="margin-top:11px">车辆设置（10 项 · 自动读取翻转/切档）</div>
+          <div class="act-grid">${SET_ITEMS.map(chip).join('')}</div>
+        </div>
+        <div class="s-actions"><button class="s-btn cancel" onclick="closeSheet()">取消</button></div>`;
+    }
+
+    case 'widget_pin':
+      return `${h}
+        <div class="s-head"><div class="s-title-wrap">
+          <div class="s-badge-icon warn">${iconSvg('widget')}</div>
+          <div class="s-title">未能发起桌面添加</div>
+        </div></div>
+        <div class="s-desc">当前系统桌面未接受「A · 里程圆环」的直添请求。可点击下方重试，或在桌面双指捏合 → 小部件中心手动拖出。</div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">取消</button>
+          <button class="s-btn primary" onclick="closeSheet();toast('已重新发起桌面添加请求')">立即重试</button>
+        </div>`;
+
+    case 'freq_high': {
+      const opts = [
+        { t: '30 秒（推荐）', d: '里程、车速与掉电曲线最细腻，仅开机骑行生效' },
+        { t: '1 分钟', d: '均衡采样粒度与蓝牙连接频次' },
+        { t: '2 分钟', d: '长途骑行低频记录' }
+      ];
+      return `${h}
+        <div class="s-head"><div class="s-title">开机骑行高频同步间隔</div></div>
+        <div class="s-body"><div class="opt-list">
+          ${opts.map((o, i) => `
+            <button class="opt-item ${i === st.highFreq ? 'selected' : ''}" onclick="st.highFreq=${i};closeSheet();toast('已设为 '+ '${o.t}')">
+              <div><div class="opt-title">${o.t}</div><div class="opt-sub">${o.d}</div></div>
+              <span class="opt-radio">✓</span>
+            </button>`).join('')}
+        </div></div>
+        <div class="s-actions"><button class="s-btn cancel" onclick="closeSheet()">取消</button></div>`;
+    }
+
+    case 'freq_idle': {
+      const opts = [
+        { t: '15 分钟', d: '驻车期间较快感知电量变化' },
+        { t: '30 分钟（默认）', d: '日常停放省电均衡档位' },
+        { t: '60 分钟', d: '长时间停放极低功耗值守' }
+      ];
+      return `${h}
+        <div class="s-head"><div class="s-title">关机状态常规同步间隔</div></div>
+        <div class="s-body"><div class="opt-list">
+          ${opts.map((o, i) => `
+            <button class="opt-item ${i === st.idleFreq ? 'selected' : ''}" onclick="st.idleFreq=${i};closeSheet();toast('已设为 '+ '${o.t}')">
+              <div><div class="opt-title">${o.t}</div><div class="opt-sub">${o.d}</div></div>
+              <span class="opt-radio">✓</span>
+            </button>`).join('')}
+        </div></div>
+        <div class="s-actions"><button class="s-btn cancel" onclick="closeSheet()">取消</button></div>`;
+    }
+
+    case 'bg_loc':
+      return `${h}
+        <div class="s-head"><div class="s-title-wrap">
+          <div class="s-badge-icon info">${iconSvg('pin')}</div>
+          <div class="s-title">升级后台定位权限</div>
+        </div></div>
+        <div class="s-desc">开启位置「始终允许」后，锁屏揣兜骑行时仅在<b>车辆开机期间按位移 25 米</b>顺手记录轨迹与停车位；关机或离车立刻停止 GPS，零静态耗电。</div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">暂不</button>
+          <button class="s-btn primary" onclick="closeSheet();toast('跳转系统位置权限页')">去开启</button>
+        </div>`;
+
+    case 'clear_db':
+      return `${h}
+        <div class="s-head"><div class="s-title-wrap">
+          <div class="s-badge-icon danger">${iconSvg('trash')}</div>
+          <div class="s-title">清空全部历史记录？</div>
+        </div></div>
+        <div class="s-desc">将永久删除本地数据库保存的全部 <b>678 条</b>里程快照、能耗周期与骑行轨迹，此操作不可恢复。</div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">取消</button>
+          <button class="s-btn danger" onclick="closeSheet();toast('已模拟清空历史')">确认清空</button>
+        </div>`;
+
+    case 'debug_params':
+      return `${h}
+        <div class="s-head">
+          <div class="s-title">协议偏移参数配置</div>
+          <span class="s-pill off">调试专用</span>
+        </div>
+        <div class="s-body">
+          <div class="form-grid">
+            <div class="f-item full"><span class="f-lbl">服务 UUID</span><input class="f-inp" value="e7810bd2-73ae-499d-8c15-faa9aef0c3f2"></div>
+            <div class="f-item full"><span class="f-lbl">写入特征 UUID</span><input class="f-inp" value="bef8e821-9c21-4c9e-b632-bd58c1009f9f"></div>
+            <div class="f-item full"><span class="f-lbl">通知特征 UUID</span><input class="f-inp" value="bef8e820-9c21-4c9e-b632-bd58c1009f9f"></div>
+            <div class="f-item"><span class="f-lbl">ODO 偏移</span><input class="f-inp" value="69"></div>
+            <div class="f-item"><span class="f-lbl">SOC 偏移</span><input class="f-inp" value="87"></div>
+            <div class="f-item"><span class="f-lbl">单次里程偏移</span><input class="f-inp" value="73"></div>
+            <div class="f-item"><span class="f-lbl">车速偏移</span><input class="f-inp" value="75"></div>
+          </div>
+        </div>
+        <div class="s-actions">
+          <button class="s-btn cancel" onclick="closeSheet()">取消</button>
+          <button class="s-btn primary" onclick="closeSheet();toast('调试参数已保存')">保存参数</button>
+        </div>`;
+  }
+}
+
+function buildLegacyContent(cur) {
+  return `
+    <div style="font-size:18px;font-weight:600;color:#212121;margin-bottom:10px">${cur.name}</div>
+    <div style="font-size:14.5px;color:#424242;line-height:1.5">（旧版 Android 5.0 裸 AlertDialog 方框：直角白盒、无图标层次、文字挤在右下角青绿色按钮，切回右上角「新版方案 A」查看重设计效果）</div>
+    <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:18px">
+      <button style="color:#009688;font-weight:600" onclick="closeSheet()">取消</button>
+      <button style="color:#009688;font-weight:600" onclick="closeSheet()">确定</button>
+    </div>`;
+}
+
+function renderCatalog() {
+  let flatIdx = 0;
+  const html = GROUPS.map(g => {
+    const cards = g.items.map(it => {
+      const idx = flatIdx++;
+      const active = idx === st.idx;
+      const seen = st.seen.has(idx);
+      return `
+        <button class="cat-item ${active ? 'active' : ''}" onclick="selectIndex(${idx})">
+          <div class="cat-row1">
+            <span class="cat-num">${it.num}</span>
+            ${seen ? '<span class="cat-seen">● 已阅</span>' : ''}
+          </div>
+          <div class="cat-name">${it.name}</div>
+          <div class="cat-src">${it.page} · ${it.src}</div>
+        </button>`;
+    }).join('');
+    return `
+      <div class="cat-group">
+        <div class="cat-head">
+          <span class="cat-title">${g.group}</span>
+          <span class="cat-sub">${g.sub}</span>
+        </div>
+        <div class="cat-grid">${cards}</div>
+      </div>`;
+  }).join('');
+  document.getElementById('catalogRoot').innerHTML = html;
+}
+
+function render() {
+  const cur = FLAT[st.idx];
+  document.getElementById('progressTag').textContent = `当前 ${cur.num} / 20 · 已看 ${st.seen.size}/20`;
+  renderBg(cur);
+  renderCatalog();
+
+  const ov = document.getElementById('overlay');
+  ov.dataset.legacy = String(st.legacy);
+  ov.classList.toggle('desktop-bg', cur.id === 'tcs_desktop');
+  ov.classList.toggle('hidden', !st.open);
+  document.getElementById('sheetBox').innerHTML =
+    st.legacy ? buildLegacyContent(cur) : buildModernContent(cur.id);
+}
+
+document.querySelectorAll('#legacyBar button').forEach(btn => {
+  btn.onclick = () => {
+    st.legacy = btn.dataset.leg === 'true';
+    st.open = true;
+    document.querySelectorAll('#legacyBar button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    render();
+  };
+});
+
+render();
+</script>
+</body>
+</html>

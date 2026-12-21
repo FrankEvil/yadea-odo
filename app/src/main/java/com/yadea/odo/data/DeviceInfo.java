@@ -57,7 +57,15 @@ public final class DeviceInfo {
     }
 
     public static void put(Context c, int uuid, String value) {
-        sp(c).edit().putString(key(uuid), value).apply();
+        sp(c).edit().putString(key(uuid), value)
+                .putString("owner_" + key(uuid), OdoStore.mac(c)).apply();
+    }
+
+    /** 部分读取时不能把上辆车的固件版本套到新车型上。 */
+    public static String forBoundVehicle(Context c, int uuid) {
+        String mac = OdoStore.mac(c);
+        return !mac.isEmpty() && mac.equalsIgnoreCase(sp(c).getString("owner_" + key(uuid), ""))
+                ? get(c, uuid) : "";
     }
 
     /** 读到过几项。只数形如 2A26 的特征编号，不数「上次读取时间」「读法版本」这类内部项 */
@@ -72,13 +80,14 @@ public final class DeviceInfo {
     /** 上次读的时间；从没读过返回 0 */
     public static long time(Context c) { return sp(c).getLong("time", 0L); }
 
-    public static void markRead(Context c) { sp(c).edit().putLong("time", System.currentTimeMillis()).apply(); }
+    public static void markRead(Context c) {
+        sp(c).edit().putLong("time", System.currentTimeMillis()).putString("owner", OdoStore.mac(c)).apply();
+    }
 
     /** 从没读过，或者上次读已经超过一个月 */
     public static boolean shouldRead(Context c) {
         long t = time(c);
-        return t <= 0 || System.currentTimeMillis() - t > MAX_AGE_MS;
+        return !OdoStore.mac(c).equalsIgnoreCase(sp(c).getString("owner", ""))
+                || t <= 0 || !hasData(c) || System.currentTimeMillis() - t > MAX_AGE_MS;
     }
-
-    public static void clear(Context c) { sp(c).edit().clear().commit(); }
 }

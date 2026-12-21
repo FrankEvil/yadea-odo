@@ -18,14 +18,16 @@ public class FaultActivity extends BasePage {
         LinearLayout c0 = rb.card();
         c0.setPadding(20, 20, 20, 20);
         TextView st = new TextView(this);
-        int n = (int) data.num("faultCount");
-        st.setText(n == 0 ? "一切正常" : n + " 个故障");
+        int n = -1;
+        try { n = Integer.parseInt(data.get("faultCount")); }
+        catch (NumberFormatException ignored) { /* 当前车况帧没有诊断字段 */ }
+        st.setText(n < 0 ? "未收到故障数据" : n == 0 ? "未报告故障" : n + " 个故障");
         st.setTextSize(18);
         st.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        st.setTextColor(getColor(n == 0 ? R.color.ok : R.color.err));
+        st.setTextColor(getColor(n < 0 ? R.color.text2 : n == 0 ? R.color.ok : R.color.err));
         c0.addView(st);
         TextView st2 = new TextView(this);
-        st2.setText("故障数量 " + data.get("faultCount", "0") + " · 点下方按钮重新检测");
+        st2.setText(n < 0 ? "当前车况无法判断车辆是否存在故障" : "来自上次同步的车况记录");
         st2.setTextSize(11);
         st2.setTextColor(getColor(R.color.text3));
         c0.addView(st2);
@@ -36,6 +38,7 @@ public class FaultActivity extends BasePage {
             String v = data.get("faultCode" + i, "0x00");
             if (!"0x00".equals(v) && !"--".equals(v)) rb.row("故障码 " + i, v, getColor(R.color.err));
         }
+        if (n < 0) rb.row("状态", "--");
         if (n == 0) rb.row("状态", "无故障码", getColor(R.color.ok));
 
         rb.section("系统自检");
@@ -52,28 +55,7 @@ public class FaultActivity extends BasePage {
         rb.row("软件次版本", data.get("swSecondary", "--"));
         rb.row("协议版本", data.get("protocolVersion", "--"));
         rb.row("配置版本", data.get("configVersion", "--"));
-
-        rb.section("");
-        rb.card();
-        rb.row("重新检测", "›", getColor(R.color.brand), v -> send("detect"));
-    }
-
-    private boolean connected() {
-        return "已连接".equals(com.yadea.odo.data.OdoStore.state(this));
-    }
-
-    private boolean on(String key) {
-        String v = data.get(key, "0");
-        return "1".equals(v) || "true".equalsIgnoreCase(v) || "开".equals(v);
-    }
-
-    private int idx(String key, int def) {
-        try { return Integer.parseInt(data.get(key, String.valueOf(def))); }
-        catch (Exception e) { return def; }
-    }
-
-    private void send(String what) {
-        if (!connected()) { toast("请先连接车辆"); return; }
-        toast("已发送：" + what);
+        rb.row("供应商码", data.get("supplierCode", "--"));
+        rb.row("OTA 码", data.get("otaCode", "--"));
     }
 }

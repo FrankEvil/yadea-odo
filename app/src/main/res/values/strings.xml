@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">雅迪里程</string>
-    <string name="widget_label">雅迪里程</string>
+    <string name="widget_ring_label">A · 里程圆环</string>
+    <string name="widget_bar_label">B · 电量横条</string>
+    <string name="widget_cream_label">C · 大字续航</string>
+    <string name="widget_night_label">D · 深色仪表</string>
+    <string name="widget_tall_label">E · 四键控车</string>
+    <string name="widget_poster_label">F · 大图车况</string>
+    <string name="widget_mini_label">G · 迷你方卡</string>
+    <string name="widget_ring_desc">圆环显示电量，同时查看总里程和续航</string>
+    <string name="widget_bar_desc">横条显示剩余电量，底部四键快捷控车</string>
+    <string name="widget_cream_desc">放大预计续航，搭配电量和本次里程</string>
+    <string name="widget_night_desc">深色背景突出总里程和剩余电量</string>
+    <string name="widget_tall_desc">只占两列，保留四个控车快捷键</string>
+    <string name="widget_poster_desc">大图展示爱车，点状态栏刷新车况</string>
+    <string name="widget_mini_desc">快速查看电量、里程和停车位置</string>
+    <!-- 高德开放平台 Key：在项目根目录 local.properties 中配置 AMAP_KEY=你的Key（或导出环境变量 AMAP_KEY），构建时自动注入 -->
+    <string name="amap_key" translatable="false"></string>
 </resources>

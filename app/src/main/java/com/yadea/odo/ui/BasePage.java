@@ -10,13 +10,14 @@ import com.yadea.odo.data.OdoStore;
 import com.yadea.odo.data.TtpData;
 import com.yadea.odo.data.TtpStore;
 
-/** 二级页基类：统一标题栏、连接徽标、内容构建。 */
+/** 二级页基类：统一标题栏、同步徽标、内容构建。 */
 public abstract class BasePage extends Activity {
 
     protected LinearLayout content;
     protected RowBuilder rb;
     protected TtpData data;
     protected TextView tvBadge;
+    private final SnapshotUi.Observer observer = new SnapshotUi.Observer(this::onStoreChanged);
 
     protected abstract String title();
 
@@ -35,16 +36,25 @@ public abstract class BasePage extends Activity {
         data = TtpStore.read(this);
         rb = new RowBuilder(this, content);
         build(rb, data);
-        refreshBadge();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        observer.start(this);
+    }
+
+    @Override
+    protected void onPause() {
+        observer.stop(this);
+        super.onPause();
+    }
+
+    protected void onStoreChanged() {
         refreshBadge();
     }
 
-    /** 数据变了之后重新生成页面内容。名字不叫 rebuild，因为「记录」「我的」两页各有自己的 rebuild */
+    /** 数据变化后重新生成页面内容。 */
     protected void rebuildPage() {
         content.removeAllViews();
         data = TtpStore.read(this);
@@ -53,10 +63,8 @@ public abstract class BasePage extends Activity {
     }
 
     protected void refreshBadge() {
-        boolean conn = "已连接".equals(OdoStore.state(this));
-        tvBadge.setText(conn ? "● 已连接" : "● 未连接");
-        tvBadge.setBackgroundResource(conn ? R.drawable.pill_ok : R.drawable.pill_bg);
-        tvBadge.setTextColor(getColor(conn ? R.color.ok : R.color.brand));
+        SnapshotUi.Status status = SnapshotUi.status(this, OdoStore.read(this));
+        SnapshotUi.badge(tvBadge, status, status.label);
     }
 
     protected void toast(String m) {

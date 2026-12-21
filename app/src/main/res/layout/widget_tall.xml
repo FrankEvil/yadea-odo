@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingTop="5dp"
+    android:paddingHorizontal="11dp"
+    android:background="@drawable/widget_portrait_bg">
+
+    <include layout="@layout/widget_portrait"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="72" />
+    <include layout="@layout/widget_status"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="12.5" />
+
+    <!-- 2×3 保留单排纯图标，点击区域覆盖整格。 -->
+    <LinearLayout
+        android:id="@+id/wCtrlRow"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="15.5"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_controls_tall_rule">
+
+        <ImageView
+            android:id="@+id/wBtnPower"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scaleType="centerInside"
+            android:tint="#B54408"
+            android:src="@drawable/ic_power_dark"
+            android:contentDescription="开机" />
+        <ImageView
+            android:id="@+id/wBtnLock"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scaleType="centerInside"
+            android:tint="#162334"
+            android:src="@drawable/ic_lock_dark"
+            android:contentDescription="锁车" />
+        <ImageView
+            android:id="@+id/wBtnSeat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scaleType="centerInside"
+            android:tint="#162334"
+            android:src="@drawable/ic_seat_dark"
+            android:contentDescription="开座垫" />
+        <ImageView
+            android:id="@+id/wBtnFind"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scaleType="centerInside"
+            android:tint="#162334"
+            android:src="@drawable/ic_find_dark"
+            android:contentDescription="寻车" />
+    </LinearLayout>
+</LinearLayout>
